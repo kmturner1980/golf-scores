@@ -607,6 +607,27 @@ const IDAHO_COURSES = [
     // hole-by-hole par sequence doesn't line up with the GolfLink card
     // above -- not safe to attach its yardages hole-for-hole without
     // resolving which numbering is right. Left out until that's done by hand.
+  },
+  {
+    // Out of state (Spokane County muni) -- city carries the state so it reads
+    // clearly in the dropdown. Ratings are the men's rating/slope for each
+    // tee, except Red, which only has a women's rating on file. Holes 5 and
+    // 17 now play as par 5s (OpenGolfAPI's card still has both as par 4s,
+    // totaling 70 instead of 72).
+    name: 'Liberty Lake Golf Course', city: 'Liberty Lake, WA',
+    pars: [4,4,3,4,5,4,3,5,4,4,3,5,4,4,4,3,5,4],
+    source: 'https://www.opengolfapi.org/',
+    tees: [
+      { name: 'Blue', rating: 71, slope: 131, yardages: [388,445,200,373,463,429,175,539,436,406,186,544,384,411,344,130,424,330] },
+      { name: 'Blue/White', rating: 70, slope: 126, yardages: [388,414,172,373,439,429,150,516,410,406,159,544,363,379,344,130,424,330] },
+      { name: 'White', rating: 68.9, slope: 126, yardages: [364,414,172,360,439,405,150,516,410,383,159,518,363,379,329,125,412,305] },
+      { name: 'White/Gold', rating: 67.2, slope: 118, yardages: [364,359,128,360,411,356,150,448,369,383,159,518,346,366,329,125,319,305] },
+      { name: 'Gold', rating: 66.1, slope: 115, yardages: [328,359,128,339,411,356,131,448,369,348,133,460,346,366,315,119,319,266] },
+      { name: 'Gold/Red', rating: 64.4, slope: 115, yardages: [328,316,110,339,368,311,131,411,328,348,124,460,315,366,275,119,319,266] },
+      { name: 'Red', rating: 68.3, slope: 114, yardages: [302,316,110,313,368,311,110,411,328,309,124,437,315,327,275,106,315,229] }
+    ],
+    teeSource: 'https://www.opengolfapi.org/',
+    yardageSource: 'https://www.opengolfapi.org/'
   }
 ];
 
