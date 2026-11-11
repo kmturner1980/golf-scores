@@ -5,6 +5,13 @@
  * own declared heading font, not a webfont) for headings.
  */
 :root {
+  color-scheme: light;
+  --accent-text: var(--navy);
+  --control-bg: #ffffff;
+  --error-bg: #fdecea;
+  --error-border: #f5c6c2;
+  --focus: #274372;
+  --spinner-track: rgba(27, 50, 94, 0.25);
   --navy: #1b325e;
   --navy-hover: #274372;
   --columbia-blue: #6d87a8;
@@ -24,6 +31,29 @@
   --font-heading: "Times New Roman", Times, serif;
 }
 
+/* Follow OS appearance, including changes made while the page is open.
+   Keep the navy header/buttons; use a lighter accent for text on dark surfaces. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101722;
+    --card: #192332;
+    --control-bg: #121c2a;
+    --text: #e6edf5;
+    --muted: #acbed3;
+    --accent-text: #b4cef3;
+    --blue-gray: #26364b;
+    --border: #41536b;
+    --navy-hover: #35588a;
+    --columbia-blue: #829dbd;
+    --danger: #ffb4ab;
+    --error-bg: #3b2025;
+    --error-border: #94554f;
+    --focus: #b4cef3;
+    --spinner-track: rgba(180, 206, 243, 0.25);
+  }
+}
+
 * { box-sizing: border-box; }
 
 /* Base size for everything rem-based (text, padding, gaps) -- 15px instead
@@ -38,6 +68,17 @@ body {
 }
 
 h1, h2, h3 { font-family: var(--font-heading); }
+
+a { color: var(--accent-text); }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Header controls always sit on the navy brand surface. */
+.app-header :focus-visible { outline-color: #fff; }
+.menu-panel :focus-visible { outline-color: var(--focus); }
 
 header.app-header {
   background: var(--navy);
@@ -129,8 +170,8 @@ header.app-header p {
 /* Menu rows: override the global uppercase navy `button` style so items read as
    full-width left-aligned rows (white bg, navy text, brand hover). */
 .menu-item {
-  background: #fff;
-  color: var(--navy);
+  background: var(--control-bg);
+  color: var(--accent-text);
   border: none;
   border-radius: var(--radius-control);
   width: 100%;
@@ -166,7 +207,7 @@ main {
   list-style: none;              /* hide default marker; we draw our own */
   font-family: var(--font-heading);
   font-size: 1.05rem;
-  color: var(--navy);
+  color: var(--accent-text);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -186,8 +227,8 @@ main {
 
 .settings .settings-body { margin-top: 0.9rem; }
 
-h2 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--navy); }
-h3 { font-size: 0.95rem; margin: 0 0 0.5rem; color: var(--navy); }
+h2 { font-size: 1.05rem; margin: 0 0 0.75rem; color: var(--accent-text); }
+h3 { font-size: 0.95rem; margin: 0 0 0.5rem; color: var(--accent-text); }
 
 label {
   display: block;
@@ -206,7 +247,7 @@ input, select {
   border-radius: var(--radius-control);
   font-size: 1rem;
   font-family: inherit;
-  background: #fff;
+  background: var(--control-bg);
   color: var(--text);
 }
 
@@ -248,9 +289,9 @@ button {
 button:hover:not(:disabled) { background: var(--navy-hover); }
 
 button.secondary {
-  background: #fff;
-  color: var(--navy);
-  border: 1px solid var(--navy);
+  background: var(--control-bg);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-text);
 }
 
 button.secondary:hover:not(:disabled) { background: var(--blue-gray); }
@@ -258,7 +299,7 @@ button.secondary:hover:not(:disabled) { background: var(--blue-gray); }
 /* Compact icon-only button (e.g. the roster's copy-link control). */
 button.icon-button {
   background: transparent;
-  color: var(--navy);
+  color: var(--accent-text);
   padding: 0.25rem;
   line-height: 0;
 }
@@ -266,7 +307,7 @@ button.icon-button {
 button.icon-button:hover:not(:disabled) { background: var(--blue-gray); }
 
 button.danger {
-  background: #fff;
+  background: var(--control-bg);
   color: var(--danger);
   border: 1px solid var(--danger);
 }
@@ -292,7 +333,7 @@ tr.clickable { cursor: pointer; }
 tr.clickable:hover { background: var(--blue-gray); }
 
 th.clickable { cursor: pointer; user-select: none; }
-th.clickable:hover { color: var(--navy); }
+th.clickable:hover { color: var(--accent-text); }
 
 .table-scroll { overflow-x: auto; }
 
@@ -302,16 +343,16 @@ th.clickable:hover { color: var(--navy); }
 .pill {
   display: inline-block;
   background: var(--blue-gray);
-  color: var(--navy);
+  color: var(--accent-text);
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.8rem;
 }
 
 .error {
-  background: #fdecea;
+  background: var(--error-bg);
   color: var(--danger);
-  border: 1px solid #f5c6c2;
+  border: 1px solid var(--error-border);
   border-radius: 6px;
   padding: 0.6rem 0.8rem;
   margin-bottom: 0.75rem;
@@ -320,7 +361,7 @@ th.clickable:hover { color: var(--navy); }
 
 .success {
   background: var(--blue-gray);
-  color: var(--navy);
+  color: var(--accent-text);
   border: 1px solid var(--columbia-blue);
   border-left: 4px solid var(--gold);
   border-radius: 6px;
@@ -347,7 +388,7 @@ th.clickable:hover { color: var(--navy); }
 .stat-tile .value {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--accent-text);
 }
 
 .stat-tile .label {
@@ -396,7 +437,7 @@ th.clickable:hover { color: var(--navy); }
   justify-content: center;
   gap: 0.6rem;
   padding: 2.5rem 1rem;
-  color: var(--navy, #1b325e);
+  color: var(--accent-text);
   font-size: 0.95rem;
 }
 
@@ -426,8 +467,8 @@ th.clickable:hover { color: var(--navy); }
 #dashboard.year-mgmt-open > *:not(#yearMgmt) { display: none !important; }
 
 .spinner-dark {
-  border-color: rgba(27, 50, 94, 0.25);
-  border-top-color: var(--navy, #1b325e);
+  border-color: var(--spinner-track);
+  border-top-color: var(--accent-text);
   width: 1.4em;
   height: 1.4em;
 }
@@ -516,7 +557,7 @@ th.clickable:hover { color: var(--navy); }
 
 .roster-card-name {
   font-weight: 700;
-  color: var(--navy);
+  color: var(--accent-text);
   flex: 1 1 auto;
   min-width: 0;
   word-break: break-word;        /* long names wrap instead of overflowing */
@@ -558,7 +599,7 @@ th.clickable:hover { color: var(--navy); }
 .roster-card-row:last-of-type { border-bottom: none; }
 .roster-card-row .roster-card-label { align-self: center; }
 .roster-card-value {
-  color: var(--navy);
+  color: var(--accent-text);
   font-weight: 600;
   text-align: right;
   word-break: break-word;
@@ -624,7 +665,7 @@ th.clickable:hover { color: var(--navy); }
   gap: 0.5rem 0.75rem;
   flex-wrap: wrap;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--accent-text);
   margin-bottom: 0.4rem;
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--border);
@@ -650,7 +691,7 @@ th.clickable:hover { color: var(--navy); }
   align-self: center;
 }
 .round-card-value {
-  color: var(--navy);
+  color: var(--accent-text);
   font-weight: 600;
   text-align: right;
   word-break: break-word;
@@ -772,7 +813,7 @@ th.clickable:hover { color: var(--navy); }
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 1.05rem;
-    color: var(--navy);
+    color: var(--accent-text);
     border-bottom: 1px solid var(--border);
     padding-bottom: 0.45rem;
     margin-bottom: 0.25rem;
@@ -780,7 +821,7 @@ th.clickable:hover { color: var(--navy); }
   .hole-table td.hole-num::before {
     content: "Hole";
     font-size: 1.05rem;
-    color: var(--navy);
+    color: var(--accent-text);
     letter-spacing: 0.02em;
   }
 

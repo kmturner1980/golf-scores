@@ -377,6 +377,21 @@ const IDAHO_COURSES = [
     yardageSource: 'https://www.opengolfapi.org/'
   },
   {
+    name: 'StoneRidge Golf Club', city: 'Blanchard',
+    pars: [4,3,4,4,5,4,4,3,5,4,4,4,3,5,3,4,3,5],
+    source: 'https://api.opengolfapi.org/api/v1/courses/57f9084e-5f91-48fa-925f-399c44dae8ef',
+    // OpenGolfAPI labels all three ratings as men's; Red has no hole yardages.
+    // Hole yardages are preserved as supplied: Blue sums to 6671 (listed
+    // total 6684) and White to 6127 (listed total 6116).
+    tees: [
+      { name: 'Blue', rating: 70.6, slope: 124, yardages: [355,181,392,453,564,403,366,215,501,371,416,381,161,528,208,453,201,522] },
+      { name: 'White', rating: 67.8, slope: 116, yardages: [330,153,376,407,484,356,348,195,481,348,376,365,140,514,182,413,157,502] },
+      { name: 'Red', rating: 69.7, slope: 120 }
+    ],
+    teeSource: 'https://api.opengolfapi.org/api/v1/courses/57f9084e-5f91-48fa-925f-399c44dae8ef',
+    yardageSource: 'https://api.opengolfapi.org/api/v1/courses/57f9084e-5f91-48fa-925f-399c44dae8ef'
+  },
+  {
     name: 'Sun Valley Resort Golf Course', city: 'Sun Valley',
     // This is the resort's main 18-hole course (Trail Creek). The resort's
     // other, shorter course (White Clouds, 9 holes) isn't in this list --
