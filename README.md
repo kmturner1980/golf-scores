@@ -4,127 +4,47 @@ A score and stats tracker for a high school golf team. Each golfer gets a
 private link to enter their own round scores; the coach gets an admin
 dashboard showing the whole roster's rounds and stats.
 
-**Stack:** Google Sheets as the database, Google Apps Script as the free
-JSON API, and a static site (this repo, deployable on GitHub Pages) as the
-frontend. No servers to pay for or maintain.
+## Supabase setup
 
-## How it works
+GitHub Pages serves the static site. Supabase PostgreSQL stores team data in the
+private `golf` schema. The browser calls `public.golf_api` over HTTPS. Players
+authenticate with their private link, and coach sessions last six hours.
+Anyone with a player code can read and edit that player's open-season scores.
+Keep the links private. There is no application-level rate limiter.
 
-- `apps-script/` — an Apps Script project bound to a Google Sheet. It exposes
-  a small JSON API (deployed as a Web App) for reading/writing player,
-  round, and hole-score data.
-- `index.html`, `player.html`, `admin.html`, `assets/` — the static frontend.
-  Host these anywhere that serves static files (GitHub Pages is free and
-  easiest).
-- Each player has a short, random secret **code** (6 characters, e.g.
-  `RK7MPQ`) baked into their link (`player.html?token=RK7MPQ`). Anyone with
-  the link can enter scores as that player — there's no password for
-  players, so treat the link like a shared secret and don't post it
-  publicly.
-- The coach dashboard is behind a single shared **admin password**.
+1. Sign in to Supabase with your personal GitHub account and create a dedicated
+   project with the Data API enabled. Run
+   [the migration](supabase/migrations/20261214000000_golf.sql) once in the SQL editor.
+2. Set the coach password separately using `select golf.set_password('REPLACE_WITH_A_UNIQUE_PASSWORD');`
+   in a private SQL session. Use 12 or more characters, up to 72 bytes. Avoid saving
+   the plaintext in shared SQL history or source control. Rotation ends all sessions.
+3. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in
+   [config.js](assets/js/config.js) using the project's URL and public
+   `sb_publishable_...` key. Never put a database password, secret key, or service
+   role key in this repository.
+4. For a new team, open admin.html and choose **Add New Year**. For an existing
+   team, import first. Verify login and player history locally before publishing
+   the static files to GitHub Pages. Keep the same site URL for existing links.
 
-## Troubleshooting: "Unknown or missing action"
+### One-time transfer from Google Sheets
 
-If the admin dashboard shows this error (editing a player, editing a round,
-deleting a player, etc.), your live Apps Script deployment is running an
-older copy of the code that doesn't recognize that action yet. This repo
-gets updated over time — every time it does, **you must copy the changed
-`.gs` files into your Apps Script project and push a new deployment
-version** (see step 3 below); the frontend and backend are only in sync
-when you've done that. This is almost always the fix for this exact error.
+Keep the original Apps Script deployment available during the transfer.
+Pause score entry and back up the sheet. In a private terminal, supply the
+old coach password as `SHEETS_PASSWORD` and the new one as `GOLF_PASSWORD`
+through the environment. Run `node scripts/import-sheets.cjs` with Node 22+
+and clear the variables afterward. The script reads the old API in memory,
+normalizes blank fields, imports all five datasets in one transaction and
+checks row counts, identities, populated fields and all player links. Missing season
+IDs referenced by scores or memberships receive locked "Recovered season" labels.
+Import requires
+an empty destination and a coach session. To repeat verification without writing
+data, run `node scripts/import-sheets.cjs --verify-only`.
+If verification fails after import, inspect the destination before retrying.
+Check season locks, player links and several scorecards before switching
+traffic. Retire the old web app after verification to prevent stale writes.
+The legacy `apps-script/` directory is retained for migration reference.
 
-## One-time setup
-
-### 1. Create the Google Sheet + Apps Script project
-
-1. Go to [sheets.google.com](https://sheets.google.com) and create a new,
-   blank spreadsheet. Name it something like "Golf Scores Data".
-2. In the sheet, go to **Extensions → Apps Script**. This opens a script
-   project already bound to your sheet.
-3. Delete the default `Code.gs` content, then re-create the files from this
-   repo's `apps-script/` folder inside the Apps Script editor, one at a
-   time: for each of `Code.gs`, `Sheets.gs`, `Setup.gs`, `Players.gs`,
-   `Rounds.gs`, `Years.gs`, `PlayerYears.gs`, `Admin.gs`, create a matching
-   script file (⊕ next to "Files") and paste in the contents.
-4. Open **Project Settings** (gear icon) → check "Show `appsscript.json`
-   manifest file in editor", then open that file in the editor and replace
-   its contents with `apps-script/appsscript.json` from this repo.
-
-### 2. Initialize the sheet and set the admin password
-
-1. Back in the Apps Script editor, open `Setup.gs`.
-2. In the function dropdown at the top, select `initializeSheets`, then
-   click **Run**. The first run will prompt you to authorize the script —
-   accept it. This creates the `Players`, `Rounds`, `HoleScores`, `Years`,
-   and `PlayerYears` tabs (with one starter season already created).
-3. Temporarily edit the last line of `Setup.gs` area to call
-   `setAdminPassword('YourPasswordHere')` — easiest way: select
-   `setAdminPassword` in the function dropdown, and since Apps Script can't
-   prompt for arguments, briefly add a line like
-   `function runSetup() { setAdminPassword('YourPasswordHere'); }` at the
-   bottom of the file, select `runSetup` in the dropdown, and click **Run**.
-4. Delete that temporary `runSetup` function afterward so the plaintext
-   password isn't sitting in the file (it's already saved server-side in
-   Script Properties, so this is just cleanup).
-
-### 3. Deploy the API
-
-1. In the Apps Script editor, click **Deploy → New deployment**.
-2. Click the gear icon next to "Select type" and choose **Web app**.
-3. Set **Execute as: Me**, **Who has access: Anyone**.
-4. Click **Deploy**, authorize if prompted, and copy the **Web app URL**
-   (looks like `https://script.google.com/macros/s/AKfycb.../exec`).
-
-Whenever you change the `.gs` files later, use **Deploy → Manage
-deployments → edit (pencil) → New version** to push the update live — the
-URL stays the same. **This is a manual step you have to repeat every time
-you pull a newer version of this repo** — pasting updated `.gs` file
-contents into the Apps Script editor does nothing for players/coaches until
-you also create a new deployment version. If you're not sure whether
-you're on the latest code, just redo it: copy every file under
-`apps-script/` into the Apps Script editor and create a new version.
-
-Eight one-time migrations, run from the Apps Script editor's function
-dropdown (same way you ran `initializeSheets`) if your sheet predates them
-— all are safe to run more than once:
-- `migrateAddSexColumn` — adds the `Sex` column to Players.
-- `migrateAddTournamentColumn` — adds the `IsTournament` column to Rounds.
-- `migrateAddSummaryColumns` — adds the columns "just the totals" round
-  entry needs to Rounds (this one gained more columns after it first
-  shipped — safe to re-run, it only adds what's still missing).
-- `migrateAddRatingColumns` — adds the `CourseRating`/`SlopeRating` columns
-  to Rounds (used for score differential; applies to both entry modes).
-- `migrateAddYears` — creates the `Years` tab with one starter season
-  if it doesn't exist, adds the `Year` column to Rounds,
-  and backfills any of your existing rounds onto that starter season so
-  they don't disappear from view once year filtering is live.
-- `migrateAddPlayerYears` — creates the `PlayerYears` tab (which players are
-  rostered for which season) if it doesn't exist, and — only the first time
-  — rosters every existing player onto every existing year, so nobody you
-  already had disappears. After that, manage who's on which season's roster
-  from the admin dashboard.
-- `migrateAddPuttDistanceColumn` — adds the `PuttDistance` column to
-  HoleScores (used for SG: Putting). Existing hole rows are left blank until
-  re-entered or edited.
-- `migrateAddYearLockColumn` — adds the `IsLocked` column to Years (used for
-  season locking). Existing seasons default to unlocked.
-
-### 4. Point the frontend at your API
-
-1. Open `assets/js/config.js` in this repo.
-2. Replace `PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE` with the Web app URL
-   from step 3.
-3. Commit and push.
-
-### 5. Host the static site with GitHub Pages
-
-1. In this repo on GitHub: **Settings → Pages**.
-2. Under "Build and deployment", set **Source: Deploy from a branch**,
-   branch **main**, folder **/(root)**. Save.
-3. GitHub gives you a URL like `https://kmturner1980.github.io/golf-scores/`.
-   That's the site.
-
-### 6. Add players and distribute links
+### Add players and distribute links
 
 1. Visit `https://<your-pages-url>/admin.html`, log in with the admin
    password from step 2.
@@ -304,9 +224,7 @@ it's still just a status badge).
   season. Stats and Recent Rounds follow the picked season, and new rounds
   go into it. Players can still view a locked season; they just can't add
   or edit rounds in it.
-- There's no "current" season — every unlocked season is open. (If your
-  `Years` sheet still has an `IsCurrent` column from before, it's ignored
-  and safe to delete.)
+- There's no "current" season — every unlocked season is open.
 - **Viewing Year** switches which season's roster and rounds the rest of
   the dashboard reflects. The dashboard remembers the last season you
   viewed; otherwise it opens to the newest unlocked season.
@@ -376,9 +294,12 @@ button and disables it until the request finishes — `UI.withBusy` in
 ## Local development
 
 This is plain HTML/CSS/JS with no build step — just open the files in a
-browser, or serve the repo root with any static file server. Point
-`assets/js/config.js` at your deployed Apps Script URL either way (Apps
-Script has no meaningful "local" mode).
+browser, or serve the repo root with any static file server. Use a separate Supabase project for development.
+
+Run the existing tests with `node --test assets/js/*.test.js`. For the backend,
+install `@electric-sql/pglite@0.6.3` in a temporary directory and set
+`NODE_PATH` to its node_modules folder. Run `node scripts/test-api.cjs` from
+the repo root. It creates a disposable in-memory PostgreSQL database.
 
 `.claude/launch.json` runs `.claude/dev-server.py`, a static file server
 with caching disabled (so edits show up on refresh instead of serving a

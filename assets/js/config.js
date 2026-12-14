@@ -1,3 +1,3 @@
-// After you deploy the Apps Script project as a Web App, paste the URL it
-// gives you here (looks like https://script.google.com/macros/s/XXXX/exec).
-const API_URL = 'https://script.google.com/macros/s/AKfycbxC_n_uTluT0-dZaOSTxTP7Mo0YZza0il6ZJL36HCsn9G5hg_SE8tNxpZMr4WWVULUeOw/exec';
+// Public browser settings only. Never use a secret or service-role key here.
+const SUPABASE_URL = 'https://nlgcswvnptveurrywzcj.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_RhTzI1ZbNavFNS8stVg8zA_uPMdHZuh';

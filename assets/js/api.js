@@ -1,31 +1,18 @@
-// Thin wrapper around fetch() for talking to the Apps Script backend.
-// POST bodies are sent as text/plain on purpose -- it keeps the request a
-// CORS "simple request" so the browser doesn't send a preflight OPTIONS,
-// which Apps Script web apps can't answer.
-const Api = {
-  async get(params) {
-    const url = new URL(API_URL);
-    Object.keys(params || {}).forEach((k) => {
-      if (params[k] !== undefined && params[k] !== null) {
-        url.searchParams.set(k, params[k]);
-      }
-    });
-    // no-store: data changes after every save, so the browser must never
-    // hand back an earlier copy (e.g. a roster from before a removal).
-    const res = await fetch(url.toString(), { cache: 'no-store' });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    return data;
-  },
-
-  async post(payload) {
-    const res = await fetch(API_URL, {
+// Both reads and writes use POST so codes and sessions stay out of request URLs.
+const Api = (() => {
+  async function request(payload) {
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+      throw new Error('Configure Supabase in assets/js/config.js first.');
+    }
+    const response = await fetch(new URL('/rest/v1/rpc/golf_api', SUPABASE_URL), {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+      cache: 'no-store',
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload })
     });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    return data;
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'Golf Scores request failed.');
+    return result;
   }
-};
+  return { get: request, post: request };
+})();

@@ -220,16 +220,12 @@
   // selection from persisted state via resolveViewingYearId, following the
   // stored -> newest open -> newest -> null precedence chain (Reqs 3.2-3.4, 3.6).
   function populateYearSelect() {
-    // A stale Apps Script deployment (one that predates season support)
-    // returns no `years` key at all, and a freshly-migrated-but-empty sheet
-    // returns []. Either way, mapping over it silently yields a blank
-    // dropdown with no explanation -- surface an actionable message instead.
     const years = Array.isArray(data.years) ? data.years : [];
     if (!years.length) {
       els.yearSelect.innerHTML = '';
       els.yearSelect.value = '';
       selectedYearId = null;
-      els.yearMessage.innerHTML = '<div class="error">No seasons loaded. If you have a season in your sheet, your Apps Script Web App is likely running an older version - redeploy the latest backend (Deploy &rarr; Manage deployments &rarr; New version), and if needed run migrateAddYears() and migrateAddPlayerYears() from the Apps Script editor.</div>';
+      els.yearMessage.innerHTML = '<div class="error">Create your first season with Add New Year.</div>';
       return;
     }
     const sorted = [...years].sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt));
@@ -239,6 +235,7 @@
     // Read the last-viewed season once and resolve the initial selection via the
     // pure precedence resolver: stored -> newest open -> newest -> null (Reqs 3.2-3.4,
     // 3.6). The resolver never returns an id absent from `years`.
+    els.yearMessage.textContent = '';
     const storedId = Store.readViewingYearId();
     selectedYearId = resolveViewingYearId(data.years, storedId);
     els.yearSelect.value = selectedYearId || '';
@@ -1553,9 +1550,6 @@
     els.loginCard.classList.add('hidden');
     els.dashboard.classList.remove('hidden');
     els.menuLogout.classList.remove('hidden');
-    // adminData reads five sheets and is cold-start-prone (often several
-    // seconds), so show a loading state instead of a frozen-looking blank
-    // dashboard. Everything below goes through refresh() -> loadData().
     els.loadingOverlay.classList.remove('hidden');
     els.dashboard.classList.add('dashboard-loading');
     try {
