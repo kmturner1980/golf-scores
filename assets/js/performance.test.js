@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
-const { values, windowRounds, metrics, band, heatRows } = vm.runInNewContext(
+const { values, windowRounds, metrics, band, heatRows, progress } = vm.runInNewContext(
   [load('stats'), load('courses'), load('performance'), 'GolfPerformance'].join('\n')
 );
 const front = {
@@ -41,6 +41,16 @@ test('expanded roster sorts by skills and advanced stats for the displayed round
   assert.equal(rows('gir-desc')[0].player.Name, 'B');
   assert.equal(rows('gir-desc')[2].player.Name, 'C');
   assert.equal(rows('name-asc')[0].stats.sgOtt, null);
+});
+
+test('player progress compares matching periods and skips incomplete skill data', () => {
+  const rounds = [45,45,44,43,43].map((SummaryScore,i) =>
+    ({...front, Date:'2026-01-0'+(i+1), SummaryScore, SummaryGIR:i < 3 ? 3 : 4}));
+  assert.match(progress(metrics[0], rounds, {}), /^3 strokes lower over the last 2 rounds/);
+  assert.match(progress(metrics[2], rounds, {}), /^11.1 percentage points higher/);
+  rounds[1].SummaryGIR = null;
+  assert.equal(progress(metrics[2], rounds, {}), '');
+  assert.equal(progress(metrics[0], rounds.slice(0,3), {}), '');
 });
 
 test('tournament weighting applies to scoring only and respects hole counts', () => {

@@ -73,7 +73,23 @@ const GolfPerformance = (() => {
     return meets(metric.good) ? 'strong' : meets(metric.weak) ? 'developing' : 'focus';
   }
 
-  function trends(root, rounds, byRound) {
+  function progress(metric, rounds, byRound) {
+    const size = Math.min(5, Math.floor(rounds.length / 2));
+    if (size < 2) return '';
+    const ordered = windowRounds(rounds, size * 2);
+    if (ordered.some(r => values([r], byRound)[metric.key] == null)) return '';
+    const before = values(ordered.slice(0, size), byRound)[metric.key];
+    const after = values(ordered.slice(size), byRound)[metric.key];
+    const units = metric.percent ? 'percentage point' :
+      {score:'stroke', putts:'putt', penalties:'penalty stroke'}[metric.key];
+    const delta = +((after - before) * (metric.percent ? 100 : 1)).toFixed(1);
+    const count = Math.abs(delta);
+    const change = count === 0 ? 'No change' :
+      count + ' ' + units + (count === 1 ? '' : 's') + (delta > 0 ? ' higher' : ' lower');
+    return change + ' over the last ' + size + ' rounds compared with the previous ' + size + '.';
+  }
+
+  function trends(root, rounds, byRound, showProgress = false) {
     const metricIndex = root.querySelector('.trend-metric')?.selectedIndex || 0;
     const period = root.querySelector('.round-window')?.value || '0';
     root.innerHTML = `<div class="performance-head">
@@ -126,6 +142,15 @@ const GolfPerformance = (() => {
           <button type="button" class="secondary" aria-label="Next round">›</button>
         </div>
         <div class="muted trend-note">Dashed line shows the average. ${metric.percent ? 'Higher' : 'Lower'} is better. ${metric.key === 'score' ? 'Tournament rounds count twice in the average.' : ''}${recorded.length < series.length ? ' Gaps mean no data.' : ''}</div>`;
+      if (showProgress) {
+        const comparison = progress(metric, selected, byRound);
+        if (comparison) {
+          const line = document.createElement('p');
+          line.className = 'trend-change';
+          line.textContent = comparison;
+          body.querySelector('.trend-summary').after(line);
+        }
+      }
       const plot = body.querySelector('.trend-plot');
       const [prev, next] = body.querySelectorAll('button');
       const marker = plot.querySelector('.trend-marker');
@@ -291,5 +316,5 @@ const GolfPerformance = (() => {
     draw();
   }
 
-  return { trends, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges };
+  return { trends, progress, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges };
 })();

@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=merged1">
 <link rel="stylesheet" href="assets/css/performance.css?v=merged1">
 <link rel="stylesheet" href="assets/css/records.css">
-<link rel="stylesheet" href="assets/css/coach.css?v=1">
+<link rel="stylesheet" href="assets/css/coach.css?v=2">
 </head>
 <body>
 <header class="app-header">
@@ -55,6 +55,7 @@
         <button type="button" id="manageTeamsBtn">Assign teams</button>
       </div>
       <div id="yearMessage"></div>
+      <div class="roster-toolbar">
       <button type="button" id="toggleRosterTools" class="secondary" aria-expanded="false" aria-controls="rosterTools">Filters &amp; sorting</button>
       <div class="roster-tools" id="rosterTools">
         <input type="search" id="rosterNameFilter" aria-label="Filter by player name" placeholder="Find a player">
@@ -63,7 +64,8 @@
         <label for="rosterMinRounds">Min. rounds</label>
         <input type="number" id="rosterMinRounds" min="0" step="1" placeholder="0">
         <button type="button" id="rosterFilterClearBtn" class="secondary">Clear</button>
-        <label class="roster-more"><input type="checkbox" id="rosterMore"> More stats</label>
+      </div>
+      <label class="roster-more"><input type="checkbox" id="rosterMore" aria-controls="rosterTable"> Advanced Stats</label>
       </div>
       <div id="rosterTable"></div>
     </section>

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Player Information — Golf Scores</title>
+<title>Ambrose Golf</title>
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="assets/img/ambrose-golf-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,208 +13,48 @@
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/performance.css">
 <link rel="stylesheet" href="assets/css/records.css">
+<link rel="stylesheet" href="assets/css/player.css?v=1">
 </head>
 <body>
 <header class="app-header">
-  <img class="brand-logo" src="assets/img/ambrose-golf-logo.png" alt="Ambrose Golf" onerror="this.remove()">
-  <div>
-    <h1 id="playerHeading">Golf Scores</h1>
-    <p id="playerSubheading">Loading…</p>
-  </div>
+  <img class="brand-logo" src="assets/img/ambrose-golf-logo.png" alt="">
+  <h1>Ambrose Golf</h1>
 </header>
 <main>
-  <div id="loadError" class="error hidden"></div>
-
+  <div id="loadError" class="error hidden" role="alert"></div>
   <div id="content" class="hidden">
-    <section id="newBest" class="card bests" role="status" hidden></section>
-    <div class="card hidden" id="seasonCard">
-      <div class="field">
-        <label for="seasonSelect">Season</label>
-        <select id="seasonSelect"></select>
+    <div class="player-title">
+      <h2 id="playerHeading"></h2>
+      <select id="seasonSelect" aria-label="Season"></select>
+      <a class="enter-round" id="enterRound">Enter a Round</a>
+    </div>
+    <p id="yearLockedNotice" class="muted" hidden></p>
+    <p id="savedNotice" role="status" hidden></p>
+    <section id="newBest" class="bests" role="status" hidden></section>
+    <section aria-label="Season statistics">
+      <dl id="statTiles"></dl>
+      <a class="jump-bests" href="#personalBests">Personal bests &darr;</a>
+      <details id="advanced"><summary>Advanced stats</summary><dl id="advancedStats"></dl></details>
+    </section>
+    <div class="performance-layout">
+      <div>
+        <section id="playerTrends" aria-label="My performance trends"></section>
+        <section id="improvement"><h2>Practice focus</h2><p id="practice"></p></section>
       </div>
+      <section class="bests" id="personalBests" aria-label="Personal bests"></section>
     </div>
-
-    <div class="card">
-      <h2>Season Stats</h2>
-      <div id="statTiles" class="stat-grid"></div>
-      <section id="playerTrends" aria-label="My performance trends"></section>
-      <details class="bests" id="personalBests"></details>
-    </div>
-
-    <div class="card">
-      <h2 id="formHeading">Enter a Round</h2>
-      <div id="formMessage"></div>
-      <p id="yearLockedNotice" class="muted hidden">This season is locked for new entries — ask your coach if you need to add or change a round.</p>
-      <form id="roundForm">
-        <div class="field-row">
-          <div class="field">
-            <label for="date">Date</label>
-            <input type="date" id="date" required>
-          </div>
-          <div class="field">
-            <label for="holesPlayed">Holes Played</label>
-            <select id="holesPlayed">
-              <option value="18">18 (Full Round)</option>
-              <option value="9F">Front 9</option>
-              <option value="9B">Back 9</option>
-            </select>
-          </div>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="courseSelect">Course</label>
-            <select id="courseSelect" required></select>
-          </div>
-          <div class="field">
-            <label for="teeSelect">Tees</label>
-            <select id="teeSelect"></select>
-          </div>
-        </div>
-        <div class="field-row" id="courseOtherRow">
-          <div class="field">
-            <label for="courseOther">Course Name</label>
-            <input type="text" id="courseOther" placeholder="e.g. Pebble Beach Golf Links">
-          </div>
-          <div class="field">
-            <label for="courseOtherCity">City / State</label>
-            <input type="text" id="courseOtherCity" placeholder="e.g. Pebble Beach, CA">
-          </div>
-        </div>
-        <p class="muted" id="courseHint"></p>
-
-        <div class="summary-grid" id="teeOtherRow">
-          <div class="field" style="margin-bottom:0">
-            <label for="teeOther">Tee Name</label>
-            <input type="text" id="teeOther" placeholder="e.g. Blue">
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label for="courseRating">Course Rating</label>
-            <input type="number" step="0.1" id="courseRating" min="55" max="80" placeholder="e.g. 71.5">
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label for="slopeRating">Slope Rating</label>
-            <input type="number" id="slopeRating" min="55" max="155" placeholder="e.g. 128">
-          </div>
-        </div>
-
-        <label class="checkbox-row">
-          <input type="checkbox" id="isTournament">
-          This was a tournament round (counts double toward scoring average)
-        </label>
-
-        <div class="entry-mode-row">
-          <label><input type="radio" name="entryMode" value="holes" id="entryModeHoles" checked> Hole-by-hole</label>
-          <label><input type="radio" name="entryMode" value="summary" id="entryModeSummary"> Just the totals</label>
-        </div>
-
-        <div id="holeByHoleSection">
-          <div class="table-scroll">
-            <table class="hole-table">
-              <thead>
-                <tr>
-                  <th>Hole</th>
-                  <th>Par</th>
-                  <th>Score</th>
-                  <th>Fairway</th>
-                  <th>GIR</th>
-                  <th>Putts</th>
-                  <th>Penalty</th>
-                  <th>1st Putt</th>
-                </tr>
-              </thead>
-              <tbody id="holeRows"></tbody>
-            </table>
-          </div>
-          <p><strong>Total: <span id="runningTotal">0</span></strong></p>
-        </div>
-
-        <div id="summarySection" class="hidden">
-          <div class="summary-grid">
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryScore">Total Score</label>
-              <input type="number" id="summaryScore" min="1" max="200">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryPar">Total Par</label>
-              <input type="number" id="summaryPar" min="1" max="100">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryPutts">Total Putts</label>
-              <input type="number" id="summaryPutts" min="0" max="200">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryGIR">Greens in Regulation</label>
-              <input type="number" id="summaryGIR" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryFairwaysHit">Fairways Hit</label>
-              <input type="number" id="summaryFairwaysHit" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryFairwaysAttempted">Fairways Attempted</label>
-              <input type="number" id="summaryFairwaysAttempted" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryPenalties">Penalty Strokes</label>
-              <input type="number" id="summaryPenalties" min="0" max="50">
-            </div>
-          </div>
-          <p class="muted">Fairways/GIR/putts/penalties are optional — leave any blank if you didn't track them; they just won't count toward those stats for this round.</p>
-
-          <p class="muted"><strong>Hole outcomes</strong> (optional, but needed for these to show up in your stats — there's no way to infer them from just the total score):</p>
-          <div class="summary-grid">
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryEagles">Eagles or Better</label>
-              <input type="number" id="summaryEagles" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryBirdies">Birdies</label>
-              <input type="number" id="summaryBirdies" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryPars">Pars</label>
-              <input type="number" id="summaryPars" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryBogeys">Bogeys</label>
-              <input type="number" id="summaryBogeys" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryDoubles">Doubles</label>
-              <input type="number" id="summaryDoubles" min="0" max="18">
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label for="summaryWorse">Worse Than Double</label>
-              <input type="number" id="summaryWorse" min="0" max="18">
-            </div>
-          </div>
-          <p class="muted">Holes accounted for: <span id="summaryHoleCheck">0</span> of <span id="summaryHoleCheckTotal">18</span></p>
-        </div>
-
-        <div class="field">
-          <label for="notes">Notes (optional)</label>
-          <input type="text" id="notes" placeholder="Anything worth remembering about this round">
-        </div>
-
-        <button type="submit" id="submitBtn">Submit Round</button>
-        <button type="button" id="cancelEditBtn" class="secondary hidden">Cancel Edit</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Recent Rounds</h2>
+    <section class="history">
+      <h2>Rounds</h2>
       <div id="recentRounds" class="table-scroll"></div>
-    </div>
+    </section>
   </div>
 </main>
 <script src="assets/js/config.js?v=supabase1"></script>
 <script src="assets/js/api.js?v=supabase1"></script>
 <script src="assets/js/stats.js"></script>
-<script src="assets/js/performance.js"></script>
+<script src="assets/js/performance.js?v=progress1"></script>
 <script src="assets/js/courses.js"></script>
-<script src="assets/js/holeTable.js"></script>
-<script src="assets/js/ui.js"></script>
-<script src="assets/js/records.js"></script>
-<script src="assets/js/player.js?v=records1"></script>
+<script src="assets/js/records.js?v=player2"></script>
+<script src="assets/js/player.js?v=overview1"></script>
 </body>
 </html>

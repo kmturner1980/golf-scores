@@ -144,26 +144,43 @@ const GolfRecords = (() => {
     const season = rounds.filter(r => r.Year === year);
     const sets = { Season: calculate(season, byRound), Career: calculate(rounds, byRound) };
     root.replaceChildren();
-    add(root, 'summary', root.closest('#dashboard') ? 'Personal bests' : '\u{1F3C6} Personal Bests');
+    add(root, root.tagName === 'DETAILS' ? 'summary' : 'h2', 'Personal bests');
     const controls = add(root, 'div', null, 'best-controls');
     const scope = add(controls, 'select');
     scope.setAttribute('aria-label', 'Personal bests period');
     for (const label of Object.keys(sets)) add(scope, 'option', label);
     const body = add(root, 'div');
+    const compact = root.tagName === 'SECTION';
     function draw() {
       body.replaceChildren();
       const items = sets[scope.value];
+      let rest;
       if (!items.length) add(body, 'p', 'No completed rounds for this period yet.', 'muted');
       for (const n of [18,9,null]) {
         const entries = items.filter(x => x.category === 'Milestones' ? !n : x.c.n === n)
           .sort((a,b) => Number(b.category === 'Scoring') - Number(a.category === 'Scoring'));
         if (!entries.length) continue;
-        add(body, 'h3', n ? n + ' holes' : 'Milestones');
-        const grid = add(body, 'div', null, 'best-grid');
-        for (const x of entries) tile(grid, x.label, x.display, x.c, x.source);
+        const title = n ? n + ' holes' : 'Milestones';
+        const limit = compact ? (n ? 3 : 2) : entries.length;
+        function list(container, rows) {
+          add(container, 'h3', title);
+          const grid = add(container, 'div', null, 'best-grid');
+          for (const x of rows) tile(grid, x.label, x.display, x.c, x.source);
+        }
+        list(body, entries.slice(0, limit));
+        if (entries.length > limit) {
+          if (!rest) {
+            rest = add(root, 'details', null, 'more-bests');
+            add(rest, 'summary', 'More records');
+          }
+          list(rest, entries.slice(limit));
+        }
       }
     }
-    scope.onchange = draw;
+    scope.onchange = () => {
+      root.querySelector('.more-bests')?.remove();
+      draw();
+    };
     draw();
   }
 
@@ -205,7 +222,7 @@ const GolfRecords = (() => {
     }
     if (!earned.length) return;
     root.hidden = false;
-    add(root, 'h2', '🏆 New personal best!');
+    add(root, 'h2', 'New personal best');
     const grid = add(root, 'div', null, 'best-grid');
     for (const {scope,x} of earned.slice(0,3)) tile(grid, scope + ' · ' + x.label, x.display, x.c, x.source);
   }
