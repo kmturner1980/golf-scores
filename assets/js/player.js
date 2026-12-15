@@ -96,6 +96,11 @@
   }
 
   function renderSeason() {
+    const notice = document.getElementById('newBest');
+    notice.hidden = true;
+    notice.replaceChildren();
+    GolfRecords.render(document.getElementById('personalBests'), playerData.rounds,
+      selectedSeasonId, Stats.groupBy(playerData.holeScores, 'RoundID'));
     const rounds = seasonRounds();
     renderStatTiles(rounds, playerData.holeScores);
     renderRecentRounds(rounds, playerData.holeScores);
@@ -455,6 +460,7 @@
     e.preventDefault();
     els.formMessage.innerHTML = '';
     const wasEditing = !!editingRoundId;
+    let savedId;
     try {
       await UI.withBusy(els.submitBtn, wasEditing ? 'Saving…' : 'Submitting…', async () => {
         const course = selectedCourseName();
@@ -505,7 +511,7 @@
           payload.holes = holes;
         }
 
-        await Api.post(payload);
+        savedId = (await Api.post(payload)).roundId;
       });
 
       els.formMessage.innerHTML = wasEditing
@@ -516,6 +522,7 @@
       playerData = await Api.get({ action: 'getPlayer', token });
       populateSeasonSelect();
       renderSeason();
+      if (!wasEditing) GolfRecords.celebrate(document.getElementById('newBest'), playerData, savedId);
     } catch (err) {
       els.formMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
     }

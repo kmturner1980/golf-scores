@@ -409,6 +409,7 @@
     const groups = window.AdminLogic.teamGroups(rosterPlayers);
 
     GolfPerformance.heatmap(document.getElementById('teamHeatmap'), groups, roundsByPlayer, holesByRound, showPlayerDetail);
+    GolfRecords.recent(document.getElementById('recentBests'), rosterPlayers, roundsByPlayer, holesByRound);
 
     if (!groups.length) {
       els.teamTiles.innerHTML = '<p class="muted">No players rostered for this season yet.</p>';
@@ -656,6 +657,8 @@
     els.saveTeamBtn.disabled = true;
     els.detailTeamMessage.textContent = '';
     GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound);
+    GolfRecords.render(document.getElementById('personalBests'),
+      data.rounds.filter(r => r.PlayerToken === token), selectedYearId, holesByRound);
     els.playerDetailLink.value = playerLink(player.Token);
     els.playerDetailSexPill.textContent = player.Sex || 'Sex not set';
     els.playerDetailSexPill.classList.remove('hidden');

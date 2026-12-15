@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/performance.css">
+<link rel="stylesheet" href="assets/css/records.css">
 </head>
 <body>
 <header class="app-header">
@@ -24,6 +25,7 @@
   <div id="loadError" class="error hidden"></div>
 
   <div id="content" class="hidden">
+    <section id="newBest" class="card bests" role="status" hidden></section>
     <div class="card hidden" id="seasonCard">
       <div class="field">
         <label for="seasonSelect">Season</label>
@@ -35,6 +37,7 @@
       <h2>Season Stats</h2>
       <div id="statTiles" class="stat-grid"></div>
       <section id="playerTrends" aria-label="My performance trends"></section>
+      <details class="bests" id="personalBests"></details>
     </div>
 
     <div class="card">
@@ -210,6 +213,7 @@
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
-<script src="assets/js/player.js?v=performance1"></script>
+<script src="assets/js/records.js"></script>
+<script src="assets/js/player.js?v=records1"></script>
 </body>
 </html>
