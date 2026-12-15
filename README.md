@@ -1,5 +1,7 @@
 # Golf Scores
 
+See the [feature roadmap](ROADMAP.md) for proposed improvements, priorities, and open coaching decisions.
+
 A score and stats tracker for a high school golf team. Each golfer gets a
 private link to enter their own round scores; the coach gets an admin
 dashboard showing the whole roster's rounds and stats.
