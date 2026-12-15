@@ -36,8 +36,13 @@
   function resolveViewingYearId(years, storedId) {
     var list = Array.isArray(years) ? years : [];
     if (!list.length) return null;                                   // Req 3.6
-    var preferred = list.find(function (y) { return y.IsDefault && !isYearLockedRow(y); });
+    // Remember the coach's program, but use its current default on a fresh visit.
+    var stored = list.find(function (y) { return y.YearID === storedId; });
+    var program = stored && stored.TeamType || 'High School';
+    var defaults = list.filter(function (y) { return y.IsDefault && !isYearLockedRow(y); });
+    var preferred = defaults.find(function (y) { return (y.TeamType || 'High School') === program; });
     if (preferred) return preferred.YearID;
+    if (!stored && defaults.length) return defaults[0].YearID;
     if (storedId && list.some(function (y) { return y.YearID === storedId; })) {
       return storedId;                                               // Req 3.2
     }
@@ -234,7 +239,8 @@
           yearId: y.YearID,
           label: y.Label,
           isLocked: isYearLockedRow(y),
-          isDefault: !!y.IsDefault
+          isDefault: !!y.IsDefault,
+          teamType: y.TeamType || 'High School'
         };
       });
   }

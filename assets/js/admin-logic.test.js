@@ -1003,6 +1003,18 @@
     assertEqual(resolveViewingYearId(years, 'a'), 'a');
   });
 
+  test('season defaults follow the last team type, with High School first on new devices', function () {
+    var years = [
+      {YearID:'junior', TeamType:'Junior High', IsDefault:true},
+      {YearID:'prior', TeamType:'Junior High'},
+      {YearID:'high', TeamType:'High School', IsDefault:true}
+    ];
+    assertEqual(resolveViewingYearId(years, null), 'high');
+    assertEqual(resolveViewingYearId(years, 'prior'), 'junior');
+    assertEqual(resolveViewingYearId(years, 'high'), 'high');
+    assertEqual(yearListRows(years)[0].teamType, 'Junior High');
+  });
+
   test('Property 2: each row isLocked matches isYearLockedRow', function () {
     for (var i = 0; i < PROP_ITERATIONS; i++) {
       var years = genSeasonList();

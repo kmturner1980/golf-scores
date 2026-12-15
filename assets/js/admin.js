@@ -5,6 +5,10 @@
   const { isYearLockedRow, resolveViewingYearId, existingPlayerCandidates, importCandidatesFrom, roundCardFields, yearListRows, walkStepValidation, collectNewPlayers, buildConfirmSummary } = window.AdminLogic;
 
   const els = {
+    editSeasonType: document.getElementById('editSeasonType'),
+    saveSeasonType: document.getElementById('saveSeasonType'),
+    typeNotice: document.getElementById('typeNotice'),
+    walkTeamType: document.getElementById('walkTeamType'),
     manageTeamsBtn: document.getElementById('manageTeamsBtn'),
     bulkTeam: document.getElementById('bulkTeam'),
     assignTeamBtn: document.getElementById('assignTeamBtn'),
@@ -246,6 +250,16 @@
     }
   }
 
+  function groupSeasons(rows, render, management = false) {
+    return ['High School', 'Junior High'].map(type => {
+      const group = rows.filter(row => row.teamType === type);
+      if (!group.length) return '';
+      const content = group.map(render).join('');
+      return management ? `<section><h3>${type}</h3>${content}</section>` :
+        `<optgroup label="${type}">${content}</optgroup>`;
+    }).join('');
+  }
+
   // Repopulate after a refresh without interrupting manual season browsing.
   function populateYearSelect() {
     const years = Array.isArray(data.years) ? data.years : [];
@@ -256,10 +270,9 @@
       els.yearMessage.innerHTML = '<div class="error">Create your first season with Add New Year.</div>';
       return;
     }
-    const sorted = [...years].sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt));
-    els.yearSelect.innerHTML = sorted.map((y) =>
-      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(y.Label)}${isYearLockedRow(y) ? ' (Locked)' : y.IsDefault ? ' (Default)' : ''}</option>`
-    ).join('');
+    els.yearSelect.innerHTML = groupSeasons(yearListRows(years), y =>
+      `<option value="${escapeHtml(y.yearId)}">${escapeHtml(y.label)}${y.isLocked ? ' (Locked)' : y.isDefault ? ' (Default)' : ''}</option>`
+    );
     // Preserve a coach's current view across edits. Use the shared default on launch.
     els.yearMessage.textContent = '';
     if (!data.years.some(y => y.YearID === selectedYearId)) {
@@ -739,7 +752,7 @@
       els.yearList.innerHTML = '<p class="muted">No seasons yet.</p>';
       return;
     }
-    els.yearList.innerHTML = '<p class="muted">The default season opens for coaches and players on its roster. Locking it clears the default.</p>' + rows.map((row) => `
+    els.yearList.innerHTML = '<p class="muted">Each team type can have one default season. Locking a season clears its default.</p>' + groupSeasons(rows, (row) => `
       <div class="field-row" data-year-row="${escapeHtml(row.yearId)}" style="align-items:center; margin-bottom:0.5rem">
         <div class="field" style="margin-bottom:0; flex:1">
           ${escapeHtml(row.label)}${row.isLocked ? ' <span class="pill">Locked</span>' : row.isDefault ? ' <span class="pill">Default</span>' : ''}
@@ -749,7 +762,7 @@
           <button type="button" class="secondary edit-year" data-year-id="${escapeHtml(row.yearId)}">Edit</button>
         </div>
       </div>
-    `).join('');
+    `, true);
 
     els.yearList.querySelectorAll('.set-default-season').forEach(btn => {
       btn.onclick = async () => {
@@ -760,9 +773,10 @@
         try {
           await UI.withBusy(btn, 'Saving…', () => Api.post({ action: 'setDefaultSeason', yearId, session }));
           selectedYearId = yearId;
+          Store.writeViewingYearId(yearId);
           await refresh();
-          const year = data.years.find(y => y.IsDefault);
-          els.yearMgmtMessage.textContent = year ? year.Label + ' is the default season.' : 'No default season is set.';
+          const year = data.years.find(y => y.YearID === yearId && y.IsDefault);
+          els.yearMgmtMessage.textContent = year ? year.Label + ' is the ' + year.TeamType + ' default.' : 'The season changed. Check the current defaults below.';
         } catch (err) {
           els.yearMgmtMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
         } finally {
@@ -807,6 +821,9 @@
     els.addYearBtn.classList.add('hidden');
     els.editYear.classList.remove('hidden');
     els.editYearHeading.textContent = year.Label;
+    els.editSeasonType.value = year.TeamType || 'High School';
+    els.saveSeasonType.disabled = true;
+    els.typeNotice.hidden = true;
     // Clear any stale per-section messages and hide the new-player link box
     // left over from a previous edit session.
     els.editYearMessage.innerHTML = '';
@@ -819,6 +836,31 @@
     renderEditYearRoster();
     populateEditYearAddExisting();
   }
+
+  els.editSeasonType.onchange = () => {
+    const year = data.years.find(y => y.YearID === editingYearId);
+    els.saveSeasonType.disabled = !year || year.TeamType === els.editSeasonType.value;
+    els.typeNotice.hidden = !year?.IsDefault || els.saveSeasonType.disabled;
+  };
+  els.saveSeasonType.onclick = async () => {
+    const yearId = editingYearId;
+    const teamType = els.editSeasonType.value;
+    if (!yearId) return;
+    els.editSeasonType.disabled = true;
+    try {
+      await UI.withBusy(els.saveSeasonType, 'Saving…', () =>
+        Api.post({ action:'setSeasonType', yearId, teamType, session }));
+      await refresh();
+      if (editingYearId === yearId) {
+        openEditYear(yearId);
+        els.editYearMessage.textContent = 'Team type saved.';
+      }
+    } catch (err) {
+      if (editingYearId === yearId) els.editYearMessage.textContent = err.message;
+    } finally {
+      els.editSeasonType.disabled = false;
+    }
+  };
 
   // Return from the Edit-Year panel to the season list, in-view (no history
   // change, Req 5.1/5.2). Re-render the list so any changes made while editing
@@ -967,6 +1009,8 @@
     // Fresh model on every launch so a previous run's label/selections never
     // leak into a new season (Req 6.1).
     walk = { step: 1, label: '', importFromYearId: selectedYearId, returningTokens: [], newPlayers: [], result: null };
+    els.walkTeamType.value = data.years.find(y => y.YearID === selectedYearId)?.TeamType || 'High School';
+    els.yearMgmtMessage.replaceChildren();
     // Focus the walkthrough within the Year Management view: hide the season
     // list + Add-New-Year control (and any open edit panel) so the walkthrough
     // reads as the sole content. closeWalkAndShowList() reverses this.
@@ -1156,6 +1200,7 @@
 
     els.walkReview.innerHTML = `
       ${labelHtml}
+      <p>Team type · ${escapeHtml(els.walkTeamType.value)}</p>
       <h4 style="margin-bottom:0.25rem">Returning players (${summary.returning.length})</h4>
       ${returningHtml}
       <h4 style="margin-bottom:0.25rem">New players to create (${summary.newPlayers.length})</h4>
@@ -1186,7 +1231,7 @@
     let yearRes;
     try {
       yearRes = await UI.withBusy(els.walkConfirmBtn, 'Creating…', () =>
-        Api.post({ action: 'createYear', session, label, playerTokens: returningTokens }));
+        Api.post({ action: 'createYear', session, label, teamType: els.walkTeamType.value, playerTokens: returningTokens }));
     } catch (err) {
       // createYear failed: nothing created, stay in the walkthrough (Req 7.5).
       els.walkMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;

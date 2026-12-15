@@ -99,6 +99,12 @@
           </div>
         </div>
         <div id="editYearMessage"></div>
+        <div class="team-controls">
+          <label for="editSeasonType">Team type</label>
+          <select id="editSeasonType"><option>High School</option><option>Junior High</option></select>
+          <button id="saveSeasonType" type="button" disabled>Save type</button>
+        </div>
+        <p id="typeNotice" class="muted" hidden>Moving this season clears its default status. The other team's default stays in place.</p>
 
         <!-- Lock/unlock: always shown; label toggles between the two states.
              Locking blocks players from submitting new rounds into this
@@ -176,6 +182,10 @@
 
         <!-- Step 1: Name -->
         <div id="walkStep1" class="hidden">
+          <div class="field">
+            <label for="walkTeamType">Team type</label>
+            <select id="walkTeamType"><option>High School</option><option>Junior High</option></select>
+          </div>
           <div class="field">
             <label for="walkLabel">New Season Label</label>
             <input type="text" id="walkLabel" placeholder="e.g. 2027-2028" maxlength="100">
@@ -437,8 +447,8 @@
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
-<script src="assets/js/admin-logic.js?v=season1"></script>
+<script src="assets/js/admin-logic.js?v=types1"></script>
 <script src="assets/js/records.js?v=coach1"></script>
-<script src="assets/js/admin.js?v=season1"></script>
+<script src="assets/js/admin.js?v=types1"></script>
 </body>
 </html>
