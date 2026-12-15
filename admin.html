@@ -50,7 +50,7 @@
     </div>
     <section class="card" id="teamHeatmap" aria-label="Team roster">
       <div class="season-heading">
-        <h2>Team roster</h2>
+        <h2 id="rosterHeading">Team roster</h2>
         <select id="yearSelect" aria-label="Season"></select>
         <button type="button" id="manageTeamsBtn">Assign teams</button>
       </div>
@@ -187,8 +187,9 @@
             <select id="walkTeamType"><option>High School</option><option>Junior High</option></select>
           </div>
           <div class="field">
-            <label for="walkLabel">New Season Label</label>
-            <input type="text" id="walkLabel" placeholder="e.g. 2027-2028" maxlength="100">
+            <label for="walkLabel">Year</label>
+            <input type="text" id="walkLabel" inputmode="numeric" pattern="[1-9][0-9]{3}" placeholder="2027" aria-describedby="yearHint">
+            <p id="yearHint" class="muted" role="status">Enter a four-digit year.</p>
           </div>
         </div>
 
@@ -447,8 +448,8 @@
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
-<script src="assets/js/admin-logic.js?v=types1"></script>
+<script src="assets/js/admin-logic.js?v=years1"></script>
 <script src="assets/js/records.js?v=coach1"></script>
-<script src="assets/js/admin.js?v=types1"></script>
+<script src="assets/js/admin.js?v=years1"></script>
 </body>
 </html>

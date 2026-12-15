@@ -129,14 +129,9 @@
     ];
   }
 
-  // Trim + non-empty guard for a season label, mirroring createYear_'s
-  // server-side `(label || '').toString().trim()` + "required" check so the
-  // walkthrough gates the same way the backend validates. Returns true iff the
-  // label has at least one non-whitespace character; null/undefined/non-strings
-  // and whitespace-only strings are all invalid. No DOM, no storage. (Req 6.3)
+  // Mirror the database's four_digit_year constraint.
   function isValidYearLabel(label) {
-    if (label == null) return false;
-    return String(label).trim().length > 0;
+    return /^[1-9][0-9]{3}$/.test(String(label).trim());
   }
 
   // Step-completeness / navigation gating for the Add-Year walkthrough. Given

@@ -17,8 +17,8 @@
     els.seasonSelect.innerHTML = ['High School','Junior High'].map(type => {
       const group = seasons.filter(s => (s.teamType || 'High School') === type);
       if (!group.length) return '';
-      const options = group.map(s =>
-        `<option value="${escapeHtml(s.yearId)}">${escapeHtml(s.label)}${s.isLocked ? ' (Locked)' : s.isDefault ? ' (Default)' : ''}</option>`);
+      const options = group.sort((a,b) => b.label.localeCompare(a.label)).map(s =>
+        `<option value="${escapeHtml(s.yearId)}">${escapeHtml(s.label)}</option>`);
       return `<optgroup label="${type}">${options.join('')}</optgroup>`;
     }).join('');
     if (!seasons.some((s) => s.yearId === selectedSeasonId)) {
@@ -115,6 +115,7 @@
 
   function renderSeason() {
     const season = selectedSeason();
+    byId('playerTeamType').textContent = season?.teamType || '';
     const rounds = playerData.rounds.filter(r => r.Year === selectedSeasonId);
     const holes = Stats.groupBy(playerData.holeScores, 'RoundID');
     const stats = GolfPerformance.values(rounds, holes, true);

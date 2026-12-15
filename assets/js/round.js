@@ -272,7 +272,7 @@
       if (editId && !playerData.rounds.some(r => r.RoundID === editId && r.Year === selectedSeasonId)) {
         throw new Error('This round is not in your selected season.');
       }
-      document.getElementById('roundContext').textContent = playerData.player.name + ' / ' + season.label;
+      document.getElementById('roundContext').textContent = [playerData.player.name, season.teamType, season.label].filter(Boolean).join(' / ');
       document.title = editId ? 'Edit round | Ambrose Golf' : 'Enter a round | Ambrose Golf';
       const today = new Date();
       els.date.value = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);

@@ -640,7 +640,7 @@
   // only (spaces/tabs/newlines), real labels, and real labels surrounded by
   // whitespace, so the trim-then-nonempty rule is exercised on the boundaries.
   var BLANK_LABELS = ['', ' ', '   ', '\t', '\n', '\t\n ', '  \r\n  '];
-  var REAL_LABELS = ['2027-2028', 'x', 'Season A', '  2027-2028  ', '\t Spring \n', 'a', '0'];
+  var REAL_LABELS = ['2027', ' 2028 ', '2027-2028', 'x', 'Season A', '  2027-2028  ', '\t Spring \n', 'a', '0'];
 
   // Non-string / nullish label values that must all be treated as invalid.
   var NONSTRING_LABELS = [null, undefined];
@@ -648,7 +648,7 @@
   function genLabelValue() {
     var choice = randInt(0, 3);
     if (choice === 0) return pick(BLANK_LABELS);       // blank / whitespace-only -> invalid
-    if (choice === 1) return pick(REAL_LABELS);        // has a non-whitespace char -> valid
+    if (choice === 1) return pick(REAL_LABELS);        // mix of valid years and legacy labels
     if (choice === 2) return pick(NONSTRING_LABELS);   // null/undefined -> invalid
     // A random string that MAY be blank or real (mix), built from spaces + chars.
     var chars = ' \t\nabcXYZ019';
@@ -658,10 +658,10 @@
     return s;
   }
 
-  // Reference: valid iff there is at least one non-whitespace character.
-  function labelHasNonWhitespace(label) {
-    if (label == null) return false;
-    return /\S/.test(String(label));
+  function validYear(label) {
+    var value = String(label).trim();
+    return Number.isInteger(Number(value)) && Number(value) >= 1000 &&
+      Number(value) <= 9999 && String(Number(value)) === value;
   }
 
   var SEX_POOL = ['Boy', 'Girl', 'boy', 'girl', 'BOY', 'Other', '', null, undefined];
@@ -731,11 +731,11 @@
   // ---- TASK 1.2 ----------------------------------------------------------
   // Feature: admin-year-management-nav, Property 3: Label validity ignores surrounding whitespace
   // Validates: Requirements 6.3
-  test('Property 3: isValidYearLabel is true iff the trimmed label is non-empty', function () {
+  test('Property 3: isValidYearLabel is true iff the trimmed label is a four-digit year', function () {
     for (var i = 0; i < PROP_ITERATIONS; i++) {
       var label = genLabelValue();
       var actual = isValidYearLabel(label);
-      var expected = labelHasNonWhitespace(label);
+      var expected = validYear(label);
       assertEqual(
         actual,
         expected,
@@ -752,12 +752,11 @@
     assertEqual(isValidYearLabel(undefined), false, 'undefined invalid');
   });
 
-  test('Property 3 boundary: any non-whitespace char (even surrounded by whitespace) is valid', function () {
-    assertEqual(isValidYearLabel('x'), true, 'single char valid');
-    assertEqual(isValidYearLabel('2027-2028'), true, 'a real label valid');
-    assertEqual(isValidYearLabel('  x  '), true, 'char surrounded by whitespace valid');
-    assertEqual(isValidYearLabel('\t Spring \n'), true, 'word surrounded by whitespace valid');
-    assertEqual(isValidYearLabel('0'), true, 'the string "0" valid (non-whitespace)');
+  test('Property 3 boundary: only four-digit years are accepted', function () {
+    assertEqual(isValidYearLabel(' 2027 '), true, 'year');
+    ['2027-2028', '2026 JR HIGH', 'Spring', '0', '0000', '202', '20270'].forEach(function (value) {
+      assertEqual(isValidYearLabel(value), false, value);
+    });
   });
 
   // ---- TASK 1.3 ----------------------------------------------------------
@@ -782,7 +781,7 @@
   });
 
   test('Property 4 boundary: valid label with no players -> canConfirm true (empty season allowed)', function () {
-    var walk = { step: 4, label: '2027-2028', returningTokens: [], newPlayers: [] };
+    var walk = { step: 4, label: '2027', returningTokens: [], newPlayers: [] };
     assertEqual(walkStepValidation(walk).canConfirm, true, 'empty season with valid label confirms');
   });
 

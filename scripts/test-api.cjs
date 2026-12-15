@@ -32,7 +32,7 @@ async function run() {
   await assert.rejects(call('updateRound',{...round,roundId}),/expired/);
   await assert.rejects(admin('updateRound',{...round,roundId,holes:[{hole:1,par:3,score:0}]}));
   assert.equal((await history()).holeScores.length,9);
-  const second = await admin('createYear',{label:'Spring',playerTokens:[token,token]});
+  const second = await admin('createYear',{label:'2027',playerTokens:[token,token]});
   const setDefault = params => db.query('select public.golf_set_default_season($1::jsonb)', [JSON.stringify(params)]);
   const defaults = async () => (await admin('adminData')).years.filter(y => y.IsDefault).map(y => y.YearID);
   assert.deepEqual(await defaults(), []);
@@ -52,7 +52,7 @@ async function run() {
   assert.deepEqual(await defaults(), [second.yearId]);
   await admin('setYearLocked',{yearId,locked:false});
   assert.deepEqual(await defaults(), [second.yearId]);
-  const junior = await admin('createYear',{label:'Junior',teamType:'Junior High',playerTokens:[other]});
+  const junior = await admin('createYear',{label:'2026',teamType:'Junior High',playerTokens:[other]});
   await setDefault({...auth,yearId:junior.yearId});
   assert.deepEqual(await defaults(), [second.yearId, junior.yearId]);
   const juniorView = (await call('getPlayer',{token:other})).seasons.find(s => s.isDefault);
@@ -66,7 +66,13 @@ async function run() {
   await setDefault({...auth,yearId:junior.yearId});
   await assert.rejects(call('setSeasonType',{yearId,teamType:'Junior High'}), /expired/);
   await assert.rejects(admin('setSeasonType',{yearId,teamType:'Varsity'}), /check constraint/);
-  await admin('setSeasonType',{yearId:junior.yearId,teamType:'High School'});
+  await assert.rejects(admin('createYear',{label:'2026 JR HIGH'}),/four_digit_year/);
+  await assert.rejects(admin('createYear',{label:'2026',teamType:'Junior High'}),/unique_team_year/);
+  await assert.rejects(admin('setSeasonType',{yearId:junior.yearId,teamType:'High School'}),/unique_team_year/);
+  assert.deepEqual(await defaults(), [yearId, junior.yearId]);
+  const moved = await admin('createYear',{label:'2028',teamType:'Junior High'});
+  await setDefault({...auth,yearId:moved.yearId});
+  await admin('setSeasonType',{yearId:moved.yearId,teamType:'High School'});
   assert.deepEqual(await defaults(), [yearId]);
   await setDefault({...auth,yearId:second.yearId});
   const assign = async params => db.query('select public.golf_assign_team($1::jsonb)', [JSON.stringify(params)]);
@@ -111,7 +117,7 @@ async function run() {
   await assert.rejects(admin('adminData'),/expired/);
   await db.exec('reset role; truncate golf.years, golf.players cascade; set role anon');
   const login = await call('adminLogin',{password:'test-password-only'});
-  const data = { players:[{Token:token,Name:'Test'}], years:[{YearID:yearId,Label:'Fall'}],
+  const data = { players:[{Token:token,Name:'Test'}], years:[{YearID:yearId,Label:'2026'}],
     playerYears:[{PlayerToken:token,YearID:yearId}], rounds:[{RoundID:roundId,PlayerToken:token,
       Year:yearId,Date:'2026-08-01T06:00:00.000Z',HolesPlayed:'9F'}],
     holeScores:[{RoundID:roundId,Hole:1,Par:4,Score:5}] };

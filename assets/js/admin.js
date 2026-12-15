@@ -252,12 +252,20 @@
 
   function groupSeasons(rows, render, management = false) {
     return ['High School', 'Junior High'].map(type => {
-      const group = rows.filter(row => row.teamType === type);
+      const group = rows.filter(row => row.teamType === type).sort((a,b) => b.label.localeCompare(a.label));
       if (!group.length) return '';
       const content = group.map(render).join('');
       return management ? `<section><h3>${type}</h3>${content}</section>` :
         `<optgroup label="${type}">${content}</optgroup>`;
     }).join('');
+  }
+
+  function seasonName(year) {
+    return year ? [year.TeamType, year.Label].filter(Boolean).join(' · ') : 'this season';
+  }
+
+  function hasTeamYear(teamType, label, exceptId) {
+    return data.years.some(y => y.YearID !== exceptId && y.TeamType === teamType && y.Label === label);
   }
 
   // Repopulate after a refresh without interrupting manual season browsing.
@@ -271,7 +279,7 @@
       return;
     }
     els.yearSelect.innerHTML = groupSeasons(yearListRows(years), y =>
-      `<option value="${escapeHtml(y.yearId)}">${escapeHtml(y.label)}${y.isLocked ? ' (Locked)' : y.isDefault ? ' (Default)' : ''}</option>`
+      `<option value="${escapeHtml(y.yearId)}">${escapeHtml(y.label)}</option>`
     );
     // Preserve a coach's current view across edits. Use the shared default on launch.
     els.yearMessage.textContent = '';
@@ -297,7 +305,7 @@
   function populateEditYearSelect(yearId) {
     const sorted = [...(data.years || [])].sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt));
     els.editYearSelect.innerHTML = sorted.map((y) =>
-      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(y.Label)}${isYearLockedRow(y) ? ' (Locked)' : ''}</option>`
+      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(seasonName(y))}${isYearLockedRow(y) ? ' (Locked)' : ''}</option>`
     ).join('');
     els.editYearSelect.value = yearId || selectedYearId || '';
   }
@@ -415,6 +423,9 @@
   }
 
   function renderTeamTiles() {
+    const season = data.years.find(y => y.YearID === selectedYearId);
+    document.getElementById('rosterHeading').textContent = (season?.TeamType || 'Team') + ' roster' +
+      (isYearLockedRow(season) ? ' (Locked)' : '');
     els.manageTeamsBtn.disabled = !selectedYearId;
     const holesByRound = Stats.groupBy(data.holeScores, 'RoundID');
     const roundsByPlayer = Stats.groupBy(yearRounds(), 'PlayerToken');
@@ -520,7 +531,7 @@
     els.playerDetailName.textContent = player.Name;
     const season = data.years.find(y => y.YearID === selectedYearId);
     const membership = data.playerYears.find(m => m.YearID === selectedYearId && m.PlayerToken === token);
-    els.detailTeamLabel.textContent = (season?.Label || 'Season') + ' team';
+    els.detailTeamLabel.textContent = seasonName(season) + ' team';
     els.detailTeam.value = membership?.Team || 'Unassigned';
     els.detailTeam.disabled = !membership;
     els.saveTeamBtn.disabled = true;
@@ -820,7 +831,7 @@
     els.yearList.classList.add('hidden');
     els.addYearBtn.classList.add('hidden');
     els.editYear.classList.remove('hidden');
-    els.editYearHeading.textContent = year.Label;
+    els.editYearHeading.textContent = seasonName(year);
     els.editSeasonType.value = year.TeamType || 'High School';
     els.saveSeasonType.disabled = true;
     els.typeNotice.hidden = true;
@@ -839,8 +850,11 @@
 
   els.editSeasonType.onchange = () => {
     const year = data.years.find(y => y.YearID === editingYearId);
-    els.saveSeasonType.disabled = !year || year.TeamType === els.editSeasonType.value;
-    els.typeNotice.hidden = !year?.IsDefault || els.saveSeasonType.disabled;
+    const conflict = year && hasTeamYear(els.editSeasonType.value, year.Label, editingYearId);
+    els.saveSeasonType.disabled = !year || conflict || year.TeamType === els.editSeasonType.value;
+    els.typeNotice.hidden = !conflict && (!year?.IsDefault || els.saveSeasonType.disabled);
+    els.typeNotice.textContent = conflict ? els.editSeasonType.value + ' already has a season for ' + year.Label + '.' :
+      'Moving this season clears its default status. The other team’s default stays in place.';
   };
   els.saveSeasonType.onclick = async () => {
     const yearId = editingYearId;
@@ -959,7 +973,7 @@
     const tokens = selectedEditYearTokens();
     if (!tokens.length) return;
     const year = (data.years || []).find((y) => y.YearID === editingYearId);
-    const yearLabel = (year && year.Label) || 'this season';
+    const yearLabel = seasonName(year);
     const names = tokens.map((t) => (data.players.find((p) => p.Token === t) || {}).Name || 'Unknown player');
     const who = names.length === 1 ? names[0] : `these ${names.length} players:\n\n${names.join('\n')}\n\n`;
     if (!confirm(`Remove ${who} from ${yearLabel}? Their rounds and history are kept -- they just won't show up for this season anymore. You can re-add them later.`)) return;
@@ -1077,11 +1091,17 @@
   // sync live so the Next gate updates as the coach types (Reqs 6.1, 6.3).
   function renderWalkStep1() {
     els.walkLabel.value = walk.label || '';
-    els.walkLabel.oninput = () => {
+    const checkYear = () => {
       walk.label = els.walkLabel.value;
       const gate = walkStepValidation(walk);
-      els.walkNextBtn.disabled = !gate.labelValid;
+      const type = els.walkTeamType.value;
+      const duplicate = hasTeamYear(type, walk.label.trim());
+      els.walkNextBtn.disabled = !gate.labelValid || duplicate;
+      document.getElementById('yearHint').textContent = duplicate ?
+        type + ' already has a season for ' + walk.label.trim() + '.' : 'Enter a four-digit year.';
     };
+    els.walkLabel.oninput = els.walkTeamType.onchange = checkYear;
+    checkYear();
   }
 
   // Navigate to `step` (clamped 1..4): sync the current step's inputs first,
@@ -1102,7 +1122,7 @@
   function renderWalkStep2() {
     const sorted = [...(data.years || [])].sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt));
     els.walkImportFrom.innerHTML = sorted.map((y) =>
-      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(y.Label)}${isYearLockedRow(y) ? ' (Locked)' : ''}</option>`
+      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(seasonName(y))}${isYearLockedRow(y) ? ' (Locked)' : ''}</option>`
     ).join('');
     els.walkImportFrom.value = walk.importFromYearId || '';
     const candidates = walk.importFromYearId
@@ -1188,7 +1208,7 @@
     const summary = buildConfirmSummary(walk, data.players);
     const labelHtml = summary.label
       ? `<div class="field" style="margin-bottom:0.5rem"><strong>New season:</strong> ${escapeHtml(summary.label)}</div>`
-      : '<div class="error">A season label is required. Go back to Step 1 to enter one.</div>';
+      : '<div class="error">Go back to Step 1 and enter a four-digit year.</div>';
 
     const returningHtml = summary.returning.length
       ? `<ul>${summary.returning.map((r) => `<li>${escapeHtml(r.name)}</li>`).join('')}</ul>`
@@ -1586,7 +1606,7 @@
   els.removeFromYearBtn.addEventListener('click', async () => {
     if (!currentPlayerToken) return;
     const player = data.players.find((p) => p.Token === currentPlayerToken);
-    const yearLabel = (data.years.find((y) => y.YearID === selectedYearId) || {}).Label || 'this season';
+    const yearLabel = seasonName(data.years.find(y => y.YearID === selectedYearId));
     const name = player ? player.Name : 'this player';
     if (!confirm(`Remove ${name} from ${yearLabel}? Their rounds and history are kept -- they just won't show up for this season anymore. You can re-add them later.`)) return;
     try {
