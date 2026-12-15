@@ -156,13 +156,13 @@
   let dashScrollY = 0;                // window scrollY captured when the Year Management view opens
   let yearMgmtOpen = false;           // whether the full-screen Year Management view is showing
   let editingRoundId = null;
-  let sortKey = 'avg';
-  let sortDir = 'asc';
+  const rosterPeriod = document.getElementById('rosterPeriod');
+  const rosterMore = document.getElementById('rosterMore');
+  rosterPeriod.innerHTML = GolfPerformance.ranges;
   els.rosterSort.innerHTML = GolfPerformance.sortOptions;
-  els.rosterSort.addEventListener('change', () => {
-    [sortKey, sortDir] = els.rosterSort.value.split('-');
-    renderRoster();
-  });
+  for (const control of [rosterPeriod, rosterMore, els.rosterSort]) {
+    control.addEventListener('change', renderRoster);
+  }
   let selectedYearId = null;
   // Roster-only filters (name substring + minimum rounds played), used to
   // narrow the Boys/Girls tables e.g. when deciding who to cut. Team Totals
@@ -408,7 +408,6 @@
 
     const groups = window.AdminLogic.teamGroups(rosterPlayers);
 
-    GolfPerformance.heatmap(document.getElementById('teamHeatmap'), groups, roundsByPlayer, holesByRound, showPlayerDetail);
     GolfRecords.recent(document.getElementById('recentBests'), rosterPlayers, roundsByPlayer, holesByRound);
 
     if (!groups.length) {
@@ -437,203 +436,50 @@
     }).join('');
   }
 
-  // Column definitions for the sortable roster table: label shown in the
-  // header, and how to pull a comparable value out of a computed row.
-  // No Sex column here -- the roster is already split into Boys/Girls
-  // tables, so it'd be redundant.
-  const ROSTER_COLUMNS = [
-    { key: 'name', label: 'Name', value: (row) => row.player.Name.toLowerCase() },
-    { key: 'rounds', label: 'Rounds', value: (row) => row.rounds.length },
-    { key: 'avg', label: 'Avg /18', value: (row) => row.agg.scoringAvgPer18 },
-    { key: 'diff', label: 'Avg Diff', value: (row) => row.avgDiff },
-    { key: 'fairway', label: 'Fairway %', value: (row) => row.agg.fairwayPct },
-    { key: 'gir', label: 'GIR %', value: (row) => row.agg.girPct },
-    { key: 'putts', label: 'Putts /18', value: (row) => row.agg.puttingAvgPer18 },
-    { key: 'sgPutting', label: 'SG:P /18', value: (row) => row.agg.sgPuttingPer18 },
-    { key: 'sgOtt', label: 'SG:OTT /18', value: (row) => row.agg.sgOffTeePer18 },
-    { key: 'birdies', label: 'Birdies+', value: (row) => row.agg.birdies + row.agg.eagles },
-    { key: 'doubles', label: 'Doubles', value: (row) => row.agg.doubles },
-    { key: 'worse', label: 'Worse', value: (row) => row.agg.worse }
-  ];
-
-  function sortRows(rows) {
-    const col = ROSTER_COLUMNS.find((c) => c.key === sortKey) || ROSTER_COLUMNS[0];
-    const sorted = [...rows].sort((a, b) => {
-      const va = col.value(a);
-      const vb = col.value(b);
-      const aMissing = va == null || va === '';
-      const bMissing = vb == null || vb === '';
-      if (aMissing && bMissing) return 0;
-      if (aMissing) return 1; // rows with no data always sort last
-      if (bMissing) return -1;
-      const cmp = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
-      return sortDir === 'asc' ? cmp : -cmp;
-    });
-    return sorted;
-  }
-
   // Standard "copy" glyph (two overlapping sheets) and the check shown briefly
   // after a successful copy. Stroked in currentColor so they follow the button.
   const COPY_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const CHECK_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
-  function rosterTableHtml(rows) {
-    const sorted = sortRows(rows);
-    const headerHtml = ROSTER_COLUMNS.map((c) => {
-      const arrow = sortKey === c.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
-      const state = sortKey === c.key ? `aria-sort="${sortDir === 'asc' ? 'ascending' : 'descending'}"` : '';
-      return `<th class="clickable" data-sort-key="${c.key}" ${state}>${c.label}${arrow}</th>`;
-    }).join('') + '<th></th>';
-    return `<table>
-      <thead><tr>${headerHtml}</tr></thead>
-      <tbody>${sorted.map(({ player, rounds, agg, avgDiff }) => `
-        <tr class="clickable" data-token="${escapeHtml(player.Token)}">
-          <td>${escapeHtml(player.Name)}</td>
-          <td>${rounds.length}</td>
-          <td>${Stats.fmtAvg(agg.scoringAvgPer18)}</td>
-          <td>${Stats.fmtDiff(avgDiff)}</td>
-          <td>${Stats.fmtPct(agg.fairwayPct)}</td>
-          <td>${Stats.fmtPct(agg.girPct)}</td>
-          <td>${Stats.fmtAvg(agg.puttingAvgPer18)}</td>
-          <td>${Stats.fmtDiff(agg.sgPuttingPer18)}</td>
-          <td>${Stats.fmtDiff(agg.sgOffTeePer18)}</td>
-          <td>${agg.birdies + agg.eagles}</td>
-          <td>${agg.doubles}</td>
-          <td>${agg.worse}</td>
-          <td><button type="button" class="icon-button copy-player-link" data-token="${escapeHtml(player.Token)}" title="Copy player link" aria-label="Copy link for ${escapeHtml(player.Name)}">${COPY_ICON}</button></td>
-        </tr>
-      `).join('')}</tbody>
-    </table>`;
-  }
-
-  // Mobile-only presentation of the same roster rows: one collapsible card per
-  // player, emitted alongside the table (visibility is controlled entirely by a
-  // CSS media query, no viewport-detection JS). Uses the SAME `rows` data and the
-  // SAME Stats.fmt* / escapeHtml helpers as rosterTableHtml() so formatted card
-  // values equal the table-cell values.
-  function rosterCardsHtml(rows) {
-    const sorted = sortRows(rows);
-    return sorted.map(({ player, rounds, agg, avgDiff }) => {
-      return `
-        <details class="roster-card">
-          <summary class="roster-card-summary">
-            <span class="roster-card-name">${escapeHtml(player.Name)}</span>
-            <span class="roster-card-meta">
-              <span class="roster-card-stat"><span class="roster-card-label">Avg /18</span> ${Stats.fmtAvg(agg.scoringAvgPer18)}</span>
-              <span class="roster-card-stat"><span class="roster-card-label">Rounds</span> ${rounds.length}</span>
-            </span>
-          </summary>
-          <div class="roster-card-body">
-            <div class="roster-card-row"><span class="roster-card-label">Avg Diff</span><span class="roster-card-value">${Stats.fmtDiff(avgDiff)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">Fairway %</span><span class="roster-card-value">${Stats.fmtPct(agg.fairwayPct)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">GIR %</span><span class="roster-card-value">${Stats.fmtPct(agg.girPct)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">Putts /18</span><span class="roster-card-value">${Stats.fmtAvg(agg.puttingAvgPer18)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">SG: Putting /18</span><span class="roster-card-value">${Stats.fmtDiff(agg.sgPuttingPer18)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">SG: Off the Tee /18</span><span class="roster-card-value">${Stats.fmtDiff(agg.sgOffTeePer18)}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">Birdies+</span><span class="roster-card-value">${agg.birdies + agg.eagles}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">Doubles</span><span class="roster-card-value">${agg.doubles}</span></div>
-            <div class="roster-card-row"><span class="roster-card-label">Worse</span><span class="roster-card-value">${agg.worse}</span></div>
-            <button type="button" class="roster-card-detail secondary" data-token="${escapeHtml(player.Token)}">View full details</button>
-            <button type="button" class="roster-card-detail secondary copy-player-link" data-token="${escapeHtml(player.Token)}">Copy link</button>
-          </div>
-        </details>
-      `;
-    }).join('');
+  function copyButton(player) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'icon-button copy-player-link';
+    btn.innerHTML = COPY_ICON;
+    btn.title = 'Copy player link';
+    btn.setAttribute('aria-label', 'Copy link for ' + player.Name);
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(playerLink(player.Token));
+        btn.innerHTML = CHECK_ICON;
+        btn.title = 'Copied!';
+      } catch {
+        btn.textContent = '!';
+        btn.title = 'Copy failed';
+      }
+      setTimeout(() => {
+        btn.innerHTML = COPY_ICON;
+        btn.title = 'Copy player link';
+      }, 1500);
+    };
+    return btn;
   }
 
   function renderRoster() {
-    // Keep the mobile control in sync with the additional desktop columns.
-    els.rosterSort.querySelector('[data-extra]')?.remove();
-    const order = sortKey + '-' + sortDir;
-    if (!els.rosterSort.querySelector(`option[value="${order}"]`)) {
-      const column = ROSTER_COLUMNS.find(c => c.key === sortKey);
-      const extra = new Option(column.label + (sortDir === 'asc' ? ' ▲' : ' ▼'), order);
-      extra.dataset.extra = '';
-      els.rosterSort.add(extra);
-    }
-    els.rosterSort.value = order;
-    const holesByRound = Stats.groupBy(data.holeScores, 'RoundID');
-    const roundsByPlayer = Stats.groupBy(yearRounds(), 'PlayerToken');
-    const rosterPlayers = rosterPlayersForYear(selectedYearId);
-
-    if (!rosterPlayers.length) {
-      els.rosterTable.innerHTML = '<p class="muted">No players rostered for this season yet — add one above, or add an existing player to this season.</p>';
+    const rounds = Stats.groupBy(yearRounds(), 'PlayerToken');
+    const players = rosterPlayersForYear(selectedYearId);
+    const name = rosterNameFilter.trim().toLowerCase();
+    const filtered = players.filter(p => p.Name.toLowerCase().includes(name) &&
+      (rounds[p.Token] || []).length >= rosterMinRounds);
+    if (!filtered.length) {
+      els.rosterTable.textContent = players.length ? 'No players match this filter.' : 'No players rostered for this season yet.';
       return;
     }
-
-    const nameFilter = rosterNameFilter.trim().toLowerCase();
-    const minRounds = Number(rosterMinRounds) || 0;
-
-    const rows = rosterPlayers.map((p) => {
-      const rounds = roundsByPlayer[p.Token] || [];
-      let agg = Stats.withRates(Stats.aggregateRounds(rounds, holesByRound));
-      agg = Stats.applyTournamentWeighting(agg, rounds, holesByRound);
-      Object.assign(agg, Stats.aggregateOffTee(rounds, holesByRound, findCourseByName));
-      const avgDiff = Stats.averageDifferential(rounds, holesByRound);
-      return { player: p, rounds, agg, avgDiff };
-    }).filter((row) => {
-      if (nameFilter && !row.player.Name.toLowerCase().includes(nameFilter)) return false;
-      if (row.rounds.length < minRounds) return false;
-      return true;
-    });
-
-    if (!rows.length) {
-      els.rosterTable.innerHTML = '<p class="muted">No players match this filter.</p>';
-      return;
-    }
-
-    const byPlayer = new Map(rows.map(row => [row.player, row]));
-    const groups = window.AdminLogic.teamGroups([...byPlayer.keys()])
-      .map(g => ({title: g.title, rows: g.players.map(p => byPlayer.get(p))}));
-
-    els.rosterTable.innerHTML = groups.map((g) => `
-      <h3>${escapeHtml(g.title)} (${g.rows.length})</h3>
-      <div class="table-scroll" style="margin-bottom:1rem">${rosterTableHtml(g.rows)}</div>
-      <div class="roster-cards" style="margin-bottom:1rem">${rosterCardsHtml(g.rows)}</div>
-    `).join('');
-
-    els.rosterTable.querySelectorAll('th[data-sort-key]').forEach((th) => {
-      th.addEventListener('click', () => {
-        const key = th.dataset.sortKey;
-        if (sortKey === key) {
-          sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-        } else {
-          sortKey = key;
-          sortDir = key === 'rounds' ? 'desc' : 'asc';
-        }
-        renderRoster();
+    GolfPerformance.heatmap(els.rosterTable, window.AdminLogic.teamGroups(filtered),
+      rounds, Stats.groupBy(data.holeScores, 'RoundID'), {
+        showPlayer: showPlayerDetail, copyButton, sort: els.rosterSort,
+        count: Number(rosterPeriod.value), more: rosterMore.checked
       });
-    });
-    els.rosterTable.querySelectorAll('tr[data-token]').forEach((tr) => {
-      tr.addEventListener('click', () => showPlayerDetail(tr.dataset.token));
-    });
-    // Mobile card "View full details" control: opens the same player detail view
-    // desktop opens on row click. The native <summary> toggle handles expand/
-    // collapse on its own and must NOT navigate, so it gets no listener here.
-    els.rosterTable.querySelectorAll('.roster-card-detail:not(.copy-player-link)').forEach((btn) => {
-      btn.addEventListener('click', () => showPlayerDetail(btn.dataset.token));
-    });
-    // "Copy link" copies that player's personal page link. It sits inside the
-    // clickable row, so stop the click from also opening the player detail.
-    els.rosterTable.querySelectorAll('.copy-player-link').forEach((btn) => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const isIcon = btn.classList.contains('icon-button');
-        const original = btn.innerHTML;
-        try {
-          await navigator.clipboard.writeText(playerLink(btn.dataset.token));
-          btn.innerHTML = isIcon ? CHECK_ICON : 'Copied!';
-          btn.title = 'Copied!';
-        } catch (err) {
-          btn.textContent = isIcon ? '!' : 'Copy failed';
-          btn.title = 'Copy failed';
-        }
-        setTimeout(() => {
-          btn.innerHTML = original;
-          if (isIcon) btn.title = 'Copy player link';
-        }, 1500);
-      });
-    });
   }
 
   function showPlayerDetail(token) {

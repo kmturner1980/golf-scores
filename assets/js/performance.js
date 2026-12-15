@@ -18,7 +18,7 @@ const GolfPerformance = (() => {
       String(a.SubmittedAt || '').localeCompare(String(b.SubmittedAt || ''))).slice(-count);
   }
 
-  function values(rounds, byRound) {
+  function values(rounds, byRound, more = false) {
     const agg = Stats.aggregateRounds(rounds, byRound);
     const rates = Stats.applyTournamentWeighting(Stats.withRates(agg), rounds, byRound);
     // Use only recorded opportunities. Optional totals left blank are unknown.
@@ -48,7 +48,16 @@ const GolfPerformance = (() => {
         }
       }
     }
+    const extra = more ? {
+      diff: Stats.averageDifferential(rounds, byRound),
+      sgPutting: rates.sgPuttingPer18,
+      sgOtt: Stats.aggregateOffTee(rounds, byRound, findCourseByName).sgOffTeePer18,
+      birdies: agg.birdies + agg.eagles,
+      doubles: agg.doubles,
+      worse: agg.worse
+    } : {};
     return {
+      ...extra,
       score: rates.scoringAvgPer18,
       fairways: attempts ? hits / attempts : null,
       gir: agg.girCounted > unknownGreens ? agg.girHit / (agg.girCounted - unknownGreens) : null,
@@ -154,31 +163,38 @@ const GolfPerformance = (() => {
     <option value="rounds-desc">Rounds · Most first</option>
     <option value="rounds-asc">Rounds · Fewest first</option>`;
 
-  function heatRows(players, roundsByPlayer, byRound, count, order) {
+  const extraMetrics = [
+    {key:'diff', label:'Avg Diff', format: Stats.fmtDiff},
+    {key:'sgPutting', label:'SG: Putting /18', format: Stats.fmtDiff},
+    {key:'sgOtt', label:'SG: Off the Tee /18', format: Stats.fmtDiff},
+    {key:'birdies', label:'Birdies+', format: String},
+    {key:'doubles', label:'Doubles', format: String},
+    {key:'worse', label:'Worse', format: String}
+  ];
+
+  function heatRows(players, roundsByPlayer, byRound, count, order, more = false) {
     const [key, direction] = order.split('-');
     const sign = direction === 'asc' ? 1 : -1;
     return players.map(player => {
       const rounds = windowRounds(roundsByPlayer[player.Token] || [], count);
-      return { player, rounds, stats: values(rounds, byRound) };
+      return { player, rounds, stats: values(rounds, byRound, more) };
     }).sort((a, b) => {
       const names = a.player.Name.localeCompare(b.player.Name, undefined, { sensitivity: 'base' });
       if (key === 'name') return sign * names;
       if (key === 'rounds') return sign * (a.rounds.length - b.rounds.length) || names;
-      const x = a.stats.score, y = b.stats.score;
+      const metric = key === 'avg' ? 'score' : key;
+      const x = a.stats[metric], y = b.stats[metric];
       if (x == null || y == null) return Number(x == null) - Number(y == null) || names;
       return sign * (x - y) || names;
     });
   }
 
-  function heatmap(root, groups, roundsByPlayer, byRound, showPlayer) {
-    root.hidden = !groups.length;
-    const period = root.querySelector('.heat-period')?.value || '0';
-    const order = root.querySelector('#heatSort')?.value || 'name-asc';
-    root.innerHTML = `<div class="performance-head"><h2>Team heatmap</h2>
-      <select class="heat-period" aria-label="Heatmap period">${ranges}</select>
-      <label for="heatSort">Sort by</label>
-      <select id="heatSort" aria-label="Sort heatmap">${sortOptions}</select></div>
-      <div class="heat-legend"><span class="strong">✓ Strength</span><span class="developing">• Developing</span>
+  function heatmap(root, groups, roundsByPlayer, byRound, {showPlayer, copyButton, sort, count, more}) {
+    const columns = more ? metrics.concat(extraMetrics) : metrics;
+    const keys = ['name', 'rounds', ...columns.map(m => m.key === 'score' ? 'avg' : m.key)];
+    if (!keys.includes(sort.value.split('-')[0])) sort.value = 'avg-asc';
+    const expanded = root.querySelector('.heat-key')?.open;
+    root.innerHTML = `<div class="heat-legend"><span class="strong">✓ Strength</span><span class="developing">• Developing</span>
       <span class="focus">! Practice focus</span><span>— No data</span></div>
       <p class="muted">Select a player to see their trends. Each team row combines the rounds shown for that group.</p>
       <div class="heat-tables"></div>
@@ -187,20 +203,29 @@ const GolfPerformance = (() => {
       <div class="table-scroll"><table><thead><tr><th>Metric</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
       ${metrics.filter(m => m.good != null).map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
       </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;
-    const range = root.querySelector('.heat-period');
-    const sort = root.querySelector('#heatSort');
-    sort.value = order;
-    range.value = period;
+    root.querySelector('.heat-key').open = !!expanded;
+    function setSort(order) {
+      sort.querySelector('[data-extra]')?.remove();
+      if (!Array.from(sort.options).some(o => o.value === order)) {
+        const [key, direction] = order.split('-');
+        const option = new Option(columns.find(m => m.key === key).label +
+          (direction === 'asc' ? ' ascending' : ' descending'), order);
+        option.dataset.extra = '';
+        sort.add(option);
+      }
+      sort.value = order;
+    }
+    setSort(sort.value);
     const tables = root.querySelector('.heat-tables');
     function draw() {
       tables.replaceChildren();
       for (const [index, group] of groups.entries()) {
-        const rows = heatRows(group.players, roundsByPlayer, byRound, Number(range.value), sort.value);
+        const rows = heatRows(group.players, roundsByPlayer, byRound, count, sort.value, more);
         const table = document.createElement('table');
         table.innerHTML = `<caption></caption><thead><tr><th scope="col">Player</th><th scope="col">Rounds</th>
-          ${metrics.map(m => `<th scope="col">${m.label}</th>`).join('')}</tr></thead><tbody></tbody>`;
-        table.caption.textContent = group.title;
-        ['name', 'rounds', 'avg'].forEach((key, i) => {
+          ${columns.map(m => `<th scope="col">${m.label}</th>`).join('')}</tr></thead><tbody></tbody>`;
+        table.caption.textContent = group.title + ' (' + rows.length + ')';
+        keys.forEach((key, i) => {
           const th = table.tHead.rows[0].cells[i];
           const active = sort.value === key + '-asc' || sort.value === key + '-desc';
           const asc = sort.value === key + '-asc';
@@ -210,7 +235,7 @@ const GolfPerformance = (() => {
           button.textContent = (i === 0 ? 'Name' : th.textContent) + (active ? (asc ? ' ▲' : ' ▼') : ' ↕');
           button.onclick = () => {
             const offset = scroll.scrollLeft;
-            sort.value = key + (asc || (!active && key === 'rounds') ? '-desc' : '-asc');
+            setSort(key + (asc || (!active && key === 'rounds') ? '-desc' : '-asc'));
             draw();
             tables.children[index].scrollLeft = offset;
             tables.children[index].querySelectorAll('thead button')[i].focus({ preventScroll: true });
@@ -227,15 +252,22 @@ const GolfPerformance = (() => {
             button.type = 'button';
             button.textContent = player.Name;
             button.onclick = () => showPlayer(player.Token);
-            name.append(button);
+            const actions = document.createElement('div');
+            actions.className = 'roster-actions';
+            actions.append(button, copyButton(player));
+            name.append(actions);
           } else {
             name.textContent = 'Team';
             row.className = 'heat-total';
           }
           row.insertCell().textContent = rounds.length;
-          for (const m of metrics) {
+          for (const m of columns) {
             const cell = row.insertCell();
             const v = stats[m.key];
+            if (m.format) {
+              cell.textContent = m.format(v);
+              continue;
+            }
             const level = band(m, v);
             if (level === null) {
               cell.textContent = format(m, v);
@@ -249,7 +281,7 @@ const GolfPerformance = (() => {
         }
         rows.forEach(({player, rounds, stats}) => addRow(player, rounds, stats));
         const all = rows.flatMap(row => row.rounds);
-        addRow(null, all, values(all, byRound));
+        addRow(null, all, values(all, byRound, more));
         const scroll = document.createElement('div');
         scroll.className = 'table-scroll';
         scroll.tabIndex = 0;
@@ -257,9 +289,8 @@ const GolfPerformance = (() => {
         tables.append(scroll);
       }
     }
-    sort.onchange = range.onchange = draw;
     draw();
   }
 
-  return { trends, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions };
+  return { trends, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges };
 })();

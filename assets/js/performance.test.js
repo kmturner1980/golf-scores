@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
 const { values, windowRounds, metrics, band, heatRows } = vm.runInNewContext(
-  [load('stats'), load('performance'), 'GolfPerformance'].join('\n')
+  [load('stats'), load('courses'), load('performance'), 'GolfPerformance'].join('\n')
 );
 const front = {
   RoundID: 'a', Date: '2026-05-01', EntryMode: 'summary', HolesPlayed: '9F',
@@ -29,6 +29,18 @@ test('heatmap sorting uses the displayed period, keeps blanks last and leaves th
   assert.equal(names('avg-desc', 1), 'Cal Bea Ari');
   assert.equal(names('avg-asc', 1), 'Bea Cal Ari');
   assert.equal(players[0].Name, 'Bea');
+});
+
+test('expanded roster sorts by skills and advanced stats for the displayed rounds', () => {
+  const players = ['A','B','C'].map(Token => ({Name: Token, Token}));
+  const rounds = { A: [{...front, SummaryBirdies: 3}, {...tournament, SummaryBirdies: 0}],
+    B: [{...front, SummaryGIR: 5, SummaryBirdies: 1}] };
+  const rows = (order, count = 0) => heatRows(players, rounds, {}, count, order, true);
+  assert.equal(rows('birdies-desc')[0].player.Name, 'A');
+  assert.equal(rows('birdies-desc', 1)[0].player.Name, 'B');
+  assert.equal(rows('gir-desc')[0].player.Name, 'B');
+  assert.equal(rows('gir-desc')[2].player.Name, 'C');
+  assert.equal(rows('name-asc')[0].stats.sgOtt, null);
 });
 
 test('tournament weighting applies to scoring only and respects hole counts', () => {
