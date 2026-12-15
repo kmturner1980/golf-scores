@@ -228,18 +228,14 @@ const GolfPerformance = (() => {
       ${metrics.filter(m => m.good != null).map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
       </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;
     root.querySelector('.heat-key').open = !!expanded;
-    function setSort(order) {
-      sort.querySelector('[data-extra]')?.remove();
-      if (!Array.from(sort.options).some(o => o.value === order)) {
-        const [key, direction] = order.split('-');
-        const option = new Option(columns.find(m => m.key === key).label +
-          (direction === 'asc' ? ' ascending' : ' descending'), order);
-        option.dataset.extra = '';
-        sort.add(option);
-      }
-      sort.value = order;
+    // All columns remain sortable when narrow screens hide the skill headers.
+    const order = sort.value;
+    sort.innerHTML = sortOptions;
+    for (const metric of columns.slice(1)) {
+      sort.add(new Option(metric.label + ' · Low to high', metric.key + '-asc'));
+      sort.add(new Option(metric.label + ' · High to low', metric.key + '-desc'));
     }
-    setSort(sort.value);
+    sort.value = order;
     const tables = root.querySelector('.heat-tables');
     function draw() {
       tables.replaceChildren();
@@ -251,6 +247,7 @@ const GolfPerformance = (() => {
         table.caption.textContent = group.title + ' (' + rows.length + ')';
         keys.forEach((key, i) => {
           const th = table.tHead.rows[0].cells[i];
+          th.setAttribute('aria-label', th.textContent);
           const active = sort.value === key + '-asc' || sort.value === key + '-desc';
           const asc = sort.value === key + '-asc';
           if (active) th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
@@ -259,7 +256,7 @@ const GolfPerformance = (() => {
           button.textContent = (i === 0 ? 'Name' : th.textContent) + (active ? (asc ? ' ▲' : ' ▼') : ' ↕');
           button.onclick = () => {
             const offset = scroll.scrollLeft;
-            setSort(key + (asc || (!active && key === 'rounds') ? '-desc' : '-asc'));
+            sort.value = key + (asc || (!active && key === 'rounds') ? '-desc' : '-asc');
             draw();
             tables.children[index].scrollLeft = offset;
             tables.children[index].querySelectorAll('thead button')[i].focus({ preventScroll: true });
@@ -287,6 +284,7 @@ const GolfPerformance = (() => {
           row.insertCell().textContent = rounds.length;
           for (const m of columns) {
             const cell = row.insertCell();
+            cell.dataset.label = m.label;
             const v = stats[m.key];
             if (m.format) {
               cell.textContent = m.format(v);
@@ -300,7 +298,7 @@ const GolfPerformance = (() => {
             const symbol = { strong: '✓', developing: '•', focus: '!', missing: '' }[level];
             cell.className = level;
             cell.textContent = symbol + ' ' + format(m, v);
-            cell.setAttribute('aria-label', format(m, v) + ', ' + (level === 'missing' ? 'No data' : level));
+            cell.setAttribute('aria-label', m.label + ', ' + format(m, v) + ', ' + (level === 'missing' ? 'No data' : level));
           }
         }
         rows.forEach(({player, rounds, stats}) => addRow(player, rounds, stats));

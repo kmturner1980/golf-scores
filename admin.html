@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=merged1">
 <link rel="stylesheet" href="assets/css/performance.css?v=merged1">
 <link rel="stylesheet" href="assets/css/records.css">
-<link rel="stylesheet" href="assets/css/coach.css?v=2">
+<link rel="stylesheet" href="assets/css/coach.css?v=mobile1">
 </head>
 <body>
 <header class="app-header">
@@ -110,18 +110,20 @@
 
         <h4 style="margin-bottom:0.5rem">Roster</h4>
         <p class="muted" id="teamInstructions">Select players to assign their team for this season only.</p>
-        <div id="editYearRoster"></div>
-        <div id="editYearRosterActions" class="field hidden" style="margin-top:0.5rem">
-          <div class="team-controls" id="bulkTeamControls">
-            <select id="bulkTeam" aria-label="Team for selected players">
-              <option value="">Choose team…</option>
-              <option>Varsity</option><option>JV</option><option>Unassigned</option>
-            </select>
-            <button type="button" id="assignTeamBtn" disabled>Assign Selected</button>
+        <div class="assignment-list">
+          <div id="editYearRoster"></div>
+          <div id="editYearRosterActions" class="hidden">
+            <div class="team-controls" id="bulkTeamControls">
+              <select id="bulkTeam" aria-label="Team for selected players">
+                <option value="">Choose team…</option>
+                <option>Varsity</option><option>JV</option><option>Unassigned</option>
+              </select>
+              <button type="button" id="assignTeamBtn" disabled>Assign Selected</button>
+            </div>
+            <div id="bulkTeamMessage" role="status"></div>
           </div>
-          <div id="bulkTeamMessage" role="status"></div>
-          <button type="button" id="editYearRemoveSelectedBtn" class="secondary" disabled>Remove Selected</button>
         </div>
+        <button type="button" id="editYearRemoveSelectedBtn" class="secondary hidden" disabled>Remove Selected</button>
 
         <!-- Add existing player to this season -->
         <h4 style="margin-bottom:0.5rem">Add Existing Player to This Season</h4>
@@ -219,31 +221,34 @@
 
     <div id="playerDetail" class="card hidden">
       <button type="button" id="backToRosterTop" class="secondary" style="margin-bottom:0.75rem">&larr; Back to roster</button>
-      <div class="field-row" style="align-items:start">
+      <button type="button" class="secondary" id="playerOptions" aria-expanded="false" aria-controls="playerSettings playerRemoval">Player settings</button>
+      <div class="player-profile">
         <h2 id="playerDetailName" style="margin-bottom:0.5rem"></h2>
-        <div style="text-align:right">
+        <div id="playerRemoval" style="text-align:right">
           <button type="button" id="removeFromYearBtn" class="secondary">Remove from Season</button>
           <button type="button" id="deletePlayerBtn" class="danger">Delete Player</button>
         </div>
-      </div>
-      <div class="link-box" style="margin-bottom:0.75rem">
-        <input type="text" id="playerDetailLink" readonly>
-        <button type="button" id="copyDetailLinkBtn" class="secondary">Copy Link</button>
-      </div>
-      <div class="link-box" style="margin-bottom:0.75rem">
-        <span id="playerDetailSexPill" class="pill"></span>
-        <select id="playerDetailSexSelect" class="hidden" style="width:auto"></select>
-        <button type="button" id="editSexBtn" class="secondary">Edit</button>
-        <button type="button" id="saveSexBtn" class="hidden">Save</button>
-        <button type="button" id="cancelSexBtn" class="secondary hidden">Cancel</button>
-      </div>
-      <div class="team-controls" id="detailTeamControls">
-        <label for="detailTeam" id="detailTeamLabel">Season team</label>
-        <select id="detailTeam">
-          <option>Unassigned</option><option>Varsity</option><option>JV</option>
-        </select>
-        <button type="button" id="saveTeamBtn" disabled>Save Team</button>
-        <span id="detailTeamMessage" role="status"></span>
+        <div id="playerSettings">
+          <div class="link-box" style="margin-bottom:0.75rem">
+            <input type="text" id="playerDetailLink" aria-label="Player link" readonly>
+            <button type="button" id="copyDetailLinkBtn" class="secondary">Copy Link</button>
+          </div>
+          <div class="link-box" style="margin-bottom:0.75rem">
+            <span id="playerDetailSexPill" class="pill"></span>
+            <select id="playerDetailSexSelect" class="hidden" style="width:auto"></select>
+            <button type="button" id="editSexBtn" class="secondary">Edit</button>
+            <button type="button" id="saveSexBtn" class="hidden">Save</button>
+            <button type="button" id="cancelSexBtn" class="secondary hidden">Cancel</button>
+          </div>
+          <div class="team-controls" id="detailTeamControls">
+            <label for="detailTeam" id="detailTeamLabel">Season team</label>
+            <select id="detailTeam">
+              <option>Unassigned</option><option>Varsity</option><option>JV</option>
+            </select>
+            <button type="button" id="saveTeamBtn" disabled>Save Team</button>
+            <span id="detailTeamMessage" role="status"></span>
+          </div>
+        </div>
       </div>
       <div id="playerDetailTiles" class="stat-grid" style="margin-bottom:1rem"></div>
       <section id="playerTrends" aria-label="Player performance trends"></section>
@@ -428,12 +433,12 @@
 <script src="assets/js/config.js?v=supabase1"></script>
 <script src="assets/js/api.js?v=teams1"></script>
 <script src="assets/js/stats.js"></script>
-<script src="assets/js/performance.js?v=coach1"></script>
+<script src="assets/js/performance.js?v=mobile1"></script>
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
 <script src="assets/js/admin-logic.js?v=teams1"></script>
 <script src="assets/js/records.js?v=coach1"></script>
-<script src="assets/js/admin.js?v=coach1"></script>
+<script src="assets/js/admin.js?v=mobile1"></script>
 </body>
 </html>

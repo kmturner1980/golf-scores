@@ -419,6 +419,8 @@
       return;
     }
 
+    const headings = ['Team', 'Players', 'Rounds', 'Score /18', 'Avg diff', 'Fairways', 'GIR',
+      'Putts /18', 'SG: Putting /18', 'SG: Off the tee /18'];
     const rows = groups.map((g) => {
       const rounds = g.players.flatMap((p) => roundsByPlayer[p.Token] || []);
       let agg = Stats.withRates(Stats.aggregateRounds(rounds, holesByRound));
@@ -431,10 +433,8 @@
         Stats.fmtAvg(agg.puttingAvgPer18), Stats.fmtDiff(agg.sgPuttingPer18),
         Stats.fmtDiff(agg.sgOffTeePer18)
       ];
-      return `<tr><th scope="row">${escapeHtml(g.title)}</th>${cells.map(v => `<td>${v}</td>`).join('')}</tr>`;
+      return `<tr><th scope="row">${escapeHtml(g.title)}</th>${cells.map((v,i) => `<td data-label="${headings[i+1]}">${v}</td>`).join('')}</tr>`;
     });
-    const headings = ['Team', 'Players', 'Rounds', 'Score /18', 'Avg diff', 'Fairways', 'GIR',
-      'Putts /18', 'SG: Putting /18', 'SG: Off the tee /18'];
     els.teamTiles.innerHTML = `<table aria-label="Season totals"><thead><tr>
       ${headings.map(h => `<th scope="col">${h}</th>`).join('')}
       </tr></thead><tbody>${rows.join('')}</tbody></table>`;
@@ -488,9 +488,16 @@
       });
   }
 
+  const playerOptions = document.getElementById('playerOptions');
+  playerOptions.onclick = () => {
+    const open = playerOptions.getAttribute('aria-expanded') === 'true';
+    playerOptions.setAttribute('aria-expanded', String(!open));
+  };
+
   function showPlayerDetail(token) {
     const player = data.players.find((p) => p.Token === token);
     if (!player) return;
+    if (currentPlayerToken !== token) playerOptions.setAttribute('aria-expanded', 'false');
     currentPlayerToken = token;
     const rounds = (Stats.groupBy(yearRounds(), 'PlayerToken')[token] || [])
       .sort((a, b) => new Date(b.Date) - new Date(a.Date));
@@ -810,6 +817,7 @@
     els.bulkTeam.value = '';
     els.bulkTeamMessage.textContent = '';
     els.editYearRosterActions.classList.toggle('hidden', !players.length);
+    els.editYearRemoveSelectedBtn.classList.toggle('hidden', !players.length);
     if (!players.length) {
       els.editYearRoster.innerHTML = '<p class="muted">No players rostered for this season yet.</p>';
       return;

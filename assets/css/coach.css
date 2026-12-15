@@ -141,6 +141,9 @@ input:not([type=checkbox], [type=radio]), select { min-height: 37px; }
 .stat-tile .value { font-size: 1.15rem; font-weight: 600; }
 #playerDetail > h3, #playerDetail > .field-row { margin-top: 1rem; }
 #coachingAdvice { line-height: 1.7; }
+#playerOptions { display: none; }
+.player-profile { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: start; }
+#playerSettings { grid-column: 1 / -1; }
 @media (max-width: 760px) {
   main { padding-top: 1.2rem; }
   .season-heading { gap: .7rem; }
@@ -159,12 +162,120 @@ input:not([type=checkbox], [type=radio]), select { min-height: 37px; }
   .roster-tools label { font-size: .81rem; }
   .roster-tools input:not([type=checkbox]), .roster-tools select { font-size: 16px; min-height: 41px; }
   .heat-legend { gap: .4rem .8rem; }
-  .heat-tables th:first-child { padding-left: 0; }
-  .heat-tables .roster-actions button:first-child { min-width: 6rem; max-width: 7rem; }
   .heat-tables .roster-actions { gap: 0; }
   .bests button.best-tile { grid-template-columns: 1fr 1fr; }
   .best-tile small { grid-column: 1 / -1; text-align: left; }
   #playerDetailTiles { grid-template-columns: repeat(3, 1fr); }
+
+  /* Keep the same sorted rows and controls when a phone rotates. */
+  .heat-tables :is(table, thead, tbody, caption),
+  #teamTiles :is(table, tbody) { display: block; }
+  .heat-tables caption { padding: 1.3rem 0 .2rem; }
+  .heat-tables tr, #teamTiles tr {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .heat-tables tbody tr { padding-block: .15rem .65rem; row-gap: .2rem; }
+  .heat-tables tr > :is(td, th), #teamTiles tr > :is(td, th) {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    grid-column: span 3;
+    font-size: .95rem;
+  }
+  .heat-tables tr > th:first-child, #teamTiles tr > th:first-child {
+    position: static;
+    text-align: left;
+    border: 0;
+    padding: 0;
+    grid-column: span 6;
+  }
+  .heat-tables thead th:nth-child(n+4), #teamTiles thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .heat-tables thead th:nth-child(n+4) button { display: none; }
+  .heat-tables thead th:nth-child(n+4)::before { content: attr(aria-label); }
+  .heat-tables thead th button { white-space: normal; padding: .2rem 0; font-size: .82rem; }
+  .heat-tables .roster-actions button:first-child {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    font-size: 1rem;
+    padding: .35rem 0;
+  }
+  .heat-tables .roster-actions button.copy-player-link { flex-basis: 44px; min-height: 44px; }
+  .heat-tables tbody td:nth-child(3) { font-size: 1.1rem; }
+  .heat-tables tbody tr.heat-total { padding: .75rem 0; row-gap: .5rem; background: var(--sheet); }
+  .heat-tables tbody tr.heat-total > th:first-child { padding-left: .4rem; }
+  .heat-tables td:nth-child(n+4)::before, #teamTiles td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: .77rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .heat-tables tr td:nth-child(n+8), #teamTiles tr td { grid-column: span 4; }
+  .heat-tables tr td:nth-child(n+8) { padding-top: .45rem; }
+  #teamTiles tr { gap: .7rem 0; padding-block: .85rem; }
+  #teamTiles tr > th:first-child { grid-column: 1 / -1; font-size: 1rem; }
+  #teamTiles tr td { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; }
+  #teamTiles td::before { padding-inline: .2rem; }
+  .heat-key :is(th, td) { white-space: normal; padding: .4rem .2rem; }
+
+  #dashboard button:not(.trend-dot, .trend-marker), #dashboard select, #toggleRosterTools,
+  .roster-more, #dashboard input:not([type=checkbox], [type=radio]), .team-member { min-height: 44px; }
+  #dashboard select, #dashboard input:not([type=checkbox], [type=radio]) { font-size: 16px; min-width: 0; max-width: 100%; }
+  #dashboard .field-row > *, #dashboard .field { min-width: 0; overflow-wrap: anywhere; }
+  #dashboard .field-row { grid-template-columns: minmax(0, 1fr); }
+  #dashboard #yearList .field-row, #yearMgmt > .field-row:first-child, #editYear > .field-row:first-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #yearMgmtHeading { font-size: 1.45rem; }
+  #editYearRosterActions {
+    position: sticky;
+    bottom: 0;
+    padding: .55rem 0 max(.55rem, env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+  #bulkTeamControls { margin: 0; }
+  #assignTeamBtn { padding-inline: .5rem; }
+  #bulkTeamMessage:not(:empty) { margin: .55rem 0 0; }
+  #editYearRoster label { scroll-margin-bottom: 6rem; }
+  #editYearRoster input { width: 1.2rem; height: 1.2rem; flex-shrink: 0; }
+  #editYearRoster .team-member { margin: 0; }
+  #bulkTeamControls, #detailTeamControls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  #bulkTeam, #detailTeam { width: 100%; }
+  #detailTeamLabel, #detailTeamMessage { grid-column: 1 / -1; }
+  #playerOptions { display: inline-block; float: right; }
+  #playerOptions[aria-expanded=true] { background: var(--blue-gray); }
+  #playerOptions[aria-expanded=false] ~ .player-profile :is(#playerSettings, #playerRemoval) { display: none; }
+  .player-profile { clear: both; display: flex; flex-direction: column; align-items: stretch; margin-top: .3rem; }
+  #playerRemoval { order: 1; display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.2rem; }
+  #playerRemoval button { flex: 1 1 auto; }
+  #playerDetailName { overflow-wrap: anywhere; }
+  #playerDetailTiles .stat-tile { padding: .55rem .15rem; }
+  #playerDetailTiles .label { font-size: .78rem; }
+  #playerSettings .link-box input { min-width: 0; }
+  #playerSettings .link-box { flex-wrap: wrap; }
+  #playerDetailRounds .round-card { overflow-wrap: anywhere; }
+  #playerDetailRounds > table, #playerDetailRounds .rounds-table { display: none; }
+  #playerDetailRounds .round-cards { display: block; }
+  #playerDetailRounds .round-card-label { font-size: .8rem; text-transform: none; letter-spacing: normal; }
+  .performance-head select { min-width: 0; }
+  .trend-readout > div { min-width: 0; }
+  .best-dialog { padding: .85rem; }
+  .best-dialog :is(td, th) { padding: .3rem .15rem; }
 }
 @media (max-width: 430px) {
   .coach-label { display: none; }
