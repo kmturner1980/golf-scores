@@ -196,10 +196,9 @@ const GolfPerformance = (() => {
     const expanded = root.querySelector('.heat-key')?.open;
     root.innerHTML = `<div class="heat-legend"><span class="strong">✓ Strength</span><span class="developing">• Developing</span>
       <span class="focus">! Practice focus</span><span>— No data</span></div>
-      <p class="muted">Select a player to see their trends. Each team row combines the rounds shown for that group.</p>
       <div class="heat-tables"></div>
-      <details class="heat-key"><summary>How are the colors set?</summary>
-      <p>Each period uses each golfer’s most recent rounds in the selected season. Scoring, putting and penalties are per 18 holes. Tournament scores count twice. Missing stats are excluded. GIR means greens in regulation.</p>
+      <details class="heat-key"><summary>How stats are calculated</summary>
+      <p>Team rows combine the displayed players. Minimum rounds uses the full season. Each period uses each golfer’s most recent rounds in the selected season. Scoring, putting and penalties are per 18 holes. Tournament scores count twice. Missing stats are excluded. GIR means greens in regulation.</p>
       <div class="table-scroll"><table><thead><tr><th>Metric</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
       ${metrics.filter(m => m.good != null).map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
       </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;

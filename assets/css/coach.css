@@ -1,0 +1,158 @@
+/* Coach pages share a paper-like surface and the rules of a score sheet. */
+:root {
+  --font-heading: Georgia, "Times New Roman", serif;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --sheet: #f5f6f7;
+  --muted: #536477;
+  --border: #d6dce1;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sheet: #202c3d; --muted: #b6c5da; --border: #3b495d; }
+}
+body { background: var(--card); font-variant-numeric: tabular-nums; }
+header.app-header {
+  padding: .65rem max(var(--gutter), (100% - 1140px) / 2);
+  gap: .8rem;
+  border-bottom-width: 2px;
+}
+header.app-header h1 { font-size: 1.45rem; font-weight: 400; }
+header.app-header .brand-logo { height: 39px; filter: brightness(0) invert(1); }
+.coach-label { border-left: 1px solid #ffffff60; padding-left: 1rem; color: #d7e1ed; font-size: .9rem; }
+.menu-toggle { margin-left: auto; }
+.menu-panel { left: auto; right: max(var(--gutter), (100% - 1140px) / 2); }
+main { max-width: calc(1140px + 2 * var(--gutter)); padding: 2rem var(--gutter) 4rem; }
+#dashboard > .card { border: 0; padding: 0; margin: 0; }
+#dashboard > .season-totals, #dashboard > #recentBests {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding-top: 1.4rem;
+  margin-top: 2rem;
+}
+#loginCard { max-width: 24rem; margin: 9vh auto; border: 0; padding: 0; }
+#loginCard h2 { border-top: 2px solid var(--gold); padding-top: 1.2rem; margin-bottom: 1.5rem; }
+#loginCard input, #loginBtn { min-height: 44px; width: 100%; }
+h2, .performance-head h2 { font-size: clamp(1.75rem, 3vw, 2.2rem); font-weight: 400; }
+h3, .season-totals h2, .bests summary, #playerTrends h2 {
+  font: 400 1.45rem var(--font-heading);
+  color: var(--accent-text);
+}
+label, button { text-transform: none; letter-spacing: normal; font-size: .9rem; }
+button:not(.icon-button, .trend-dot, .trend-marker) { min-height: 36px; }
+button.menu-toggle { min-height: 40px; }
+button.secondary { border-color: var(--border); }
+input:not([type=checkbox], [type=radio]), select { min-height: 37px; }
+.season-heading { gap: 1rem; flex-wrap: wrap; justify-content: start; margin-bottom: 1.3rem; }
+#yearSelect { width: auto; max-width: 100%; font-weight: 600; color: var(--accent-text); }
+#manageTeamsBtn { margin-left: auto; }
+.roster-tools {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-block: .85rem;
+  border-block: 1px solid var(--border);
+}
+.roster-tools label { margin: 0; white-space: nowrap; }
+#toggleRosterTools { display: none; }
+.roster-tools select, .roster-tools input { width: auto; min-width: 0; font-size: .9rem; }
+#rosterNameFilter { flex: 1 1 11rem; }
+#rosterMinRounds { width: 4.4rem; }
+#rosterFilterClearBtn { background: transparent; border: 0; padding-inline: .4rem; text-decoration: underline; text-underline-offset: .2rem; }
+.roster-more { margin-left: auto; color: var(--text); }
+#rosterMore { width: 1rem; margin: 0; accent-color: var(--accent-text); }
+#rosterTable { margin-top: .75rem; }
+.heat-legend { margin: 0; gap: .6rem 1.4rem; }
+.heat-legend span { padding: 0; }
+.heat-tables table { border-spacing: 0; }
+@media (min-width: 980px) {
+  .heat-tables table:not(:has(th:nth-child(8))) { table-layout: fixed; }
+  .heat-tables thead th:first-child { width: 26%; }
+}
+.heat-tables caption { font: 600 1.1rem var(--font-body); padding: 1.65rem 0 .6rem; }
+.heat-tables th, .heat-tables td, #teamTiles th, #teamTiles td {
+  border-radius: 0;
+  padding: .4rem .65rem;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+.heat-tables thead th { padding-block: .1rem; }
+.heat-tables th:first-child, #teamTiles th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--card);
+  text-align: left;
+  padding-inline: .5rem;
+  border-right: 1px solid var(--border);
+}
+.heat-tables thead button, #teamTiles thead th { font-size: .83rem; color: var(--muted); }
+.heat-tables thead th[aria-sort] button { text-decoration: none; color: var(--accent-text); }
+.heat-tables .heat-total > *, .heat-tables tbody tr:hover > * {
+  background: var(--sheet);
+  box-shadow: none;
+}
+.heat-tables tbody .heat-total > * { font-weight: 600; }
+.heat-tables tbody tr:not(.heat-total) td:nth-child(3) { font-weight: 700; }
+.heat-tables .copy-player-link { color: var(--muted); }
+#teamHeatmap :is(.strong, .developing, .focus, .missing) { background: none; }
+#teamHeatmap .heat-tables tbody :is(.heat-total, tr:hover) > * { background: var(--sheet); }
+#teamHeatmap .strong { color: #136448; }
+#teamHeatmap .developing { color: #835d16; }
+#teamHeatmap .focus { color: #a33729; }
+@media (prefers-color-scheme: dark) {
+  #teamHeatmap .strong { color: #8bdcbb; }
+  #teamHeatmap .developing { color: #e2c086; }
+  #teamHeatmap .focus { color: #ffafa2; }
+}
+#teamTiles :is(th, td) { text-align: right; padding-block: .85rem; }
+#teamTiles tbody th { font-weight: 600; }
+.heat-key { margin-top: 1.2rem; }
+.bests .best-grid { display: block; }
+.bests button.best-tile {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: baseline;
+  width: 100%;
+  padding: .8rem .25rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.best-tile strong { font: 600 .95rem var(--font-body); }
+.best-tile small { text-align: right; font-size: .86rem; }
+#playerDetailTiles { gap: 0; grid-template-columns: repeat(5, 1fr); }
+.stat-tile { display: flex; flex-direction: column-reverse; background: none; border-radius: 0; border-top: 1px solid var(--border); text-align: left; padding: .8rem .4rem; }
+.stat-tile .label { text-transform: none; letter-spacing: 0; font-size: .82rem; }
+.stat-tile .value { font-size: 1.15rem; font-weight: 600; }
+#playerDetail > h3, #playerDetail > .field-row { margin-top: 1rem; }
+#coachingAdvice { line-height: 1.7; }
+@media (max-width: 760px) {
+  main { padding-top: 1.2rem; }
+  .season-heading { gap: .7rem; }
+  .season-heading h2 { flex-basis: 100%; }
+  #yearSelect { flex: 1; min-width: 0; }
+  #toggleRosterTools { display: block; width: 100%; text-align: left; }
+  #toggleRosterTools::after { content: '+'; float: right; }
+  #toggleRosterTools[aria-expanded=true]::after { content: '−'; }
+  #toggleRosterTools[aria-expanded=false] + .roster-tools { display: none; }
+  .roster-tools { display: grid; grid-template-columns: auto minmax(3.2rem,1fr) auto auto; gap: .55rem; }
+  #rosterNameFilter { grid-column: 1 / -1; }
+  #rosterPeriod { grid-column: 1 / 3; }
+  #rosterSort { grid-column: 3 / 5; }
+  #rosterMinRounds { width: 100%; }
+  .roster-tools label { font-size: .81rem; }
+  .roster-tools input:not([type=checkbox]), .roster-tools select { font-size: 16px; min-height: 41px; }
+  .heat-legend { gap: .4rem .8rem; }
+  .heat-tables th:first-child { padding-left: 0; }
+  .heat-tables .roster-actions button:first-child { min-width: 6rem; max-width: 7rem; }
+  .heat-tables .roster-actions { gap: 0; }
+  .bests button.best-tile { grid-template-columns: 1fr 1fr; }
+  .best-tile small { grid-column: 1 / -1; text-align: left; }
+  #playerDetailTiles { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 430px) {
+  .coach-label { display: none; }
+  .roster-tools { grid-template-columns: auto 1fr auto; }
+  #rosterPeriod, #rosterSort, .roster-more { grid-column: 1 / -1; }
+  .roster-more { margin-left: 0; }
+}

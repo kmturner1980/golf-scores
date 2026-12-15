@@ -158,6 +158,10 @@
   let editingRoundId = null;
   const rosterPeriod = document.getElementById('rosterPeriod');
   const rosterMore = document.getElementById('rosterMore');
+  const toggleTools = document.getElementById('toggleRosterTools');
+  toggleTools.addEventListener('click', () => {
+    toggleTools.setAttribute('aria-expanded', String(toggleTools.getAttribute('aria-expanded') !== 'true'));
+  });
   rosterPeriod.innerHTML = GolfPerformance.ranges;
   els.rosterSort.innerHTML = GolfPerformance.sortOptions;
   for (const control of [rosterPeriod, rosterMore, els.rosterSort]) {
@@ -415,25 +419,25 @@
       return;
     }
 
-    els.teamTiles.innerHTML = groups.map((g) => {
+    const rows = groups.map((g) => {
       const rounds = g.players.flatMap((p) => roundsByPlayer[p.Token] || []);
       let agg = Stats.withRates(Stats.aggregateRounds(rounds, holesByRound));
       agg = Stats.applyTournamentWeighting(agg, rounds, holesByRound);
       Object.assign(agg, Stats.aggregateOffTee(rounds, holesByRound, findCourseByName));
       const avgDiff = Stats.averageDifferential(rounds, holesByRound);
-      const tilesHtml = [
-        ['Players', g.players.length],
-        ['Rounds Logged', rounds.length],
-        ['Scoring Avg /18', Stats.fmtAvg(agg.scoringAvgPer18)],
-        ['Avg Differential', Stats.fmtDiff(avgDiff)],
-        ['Fairways %', Stats.fmtPct(agg.fairwayPct)],
-        ['GIR %', Stats.fmtPct(agg.girPct)],
-        ['Putts /18', Stats.fmtAvg(agg.puttingAvgPer18)],
-        ['SG: Putting /18', Stats.fmtDiff(agg.sgPuttingPer18)],
-        ['SG: Off the Tee /18', Stats.fmtDiff(agg.sgOffTeePer18)]
-      ].map(([label, value]) => `<div class="stat-tile"><div class="value">${value}</div><div class="label">${label}</div></div>`).join('');
-      return `<h3>${escapeHtml(g.title)} Team Totals</h3><div class="stat-grid" style="margin-bottom:1rem">${tilesHtml}</div>`;
-    }).join('');
+      const cells = [
+        g.players.length, rounds.length, Stats.fmtAvg(agg.scoringAvgPer18),
+        Stats.fmtDiff(avgDiff), Stats.fmtPct(agg.fairwayPct), Stats.fmtPct(agg.girPct),
+        Stats.fmtAvg(agg.puttingAvgPer18), Stats.fmtDiff(agg.sgPuttingPer18),
+        Stats.fmtDiff(agg.sgOffTeePer18)
+      ];
+      return `<tr><th scope="row">${escapeHtml(g.title)}</th>${cells.map(v => `<td>${v}</td>`).join('')}</tr>`;
+    });
+    const headings = ['Team', 'Players', 'Rounds', 'Score /18', 'Avg diff', 'Fairways', 'GIR',
+      'Putts /18', 'SG: Putting /18', 'SG: Off the tee /18'];
+    els.teamTiles.innerHTML = `<table aria-label="Season totals"><thead><tr>
+      ${headings.map(h => `<th scope="col">${h}</th>`).join('')}
+      </tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
 
   // Standard "copy" glyph (two overlapping sheets) and the check shown briefly
@@ -469,6 +473,8 @@
     const rounds = Stats.groupBy(yearRounds(), 'PlayerToken');
     const players = rosterPlayersForYear(selectedYearId);
     const name = rosterNameFilter.trim().toLowerCase();
+    const activeFilters = [name, rosterMinRounds > 0, Number(rosterPeriod.value)].filter(Boolean).length;
+    toggleTools.textContent = 'Filters & sorting' + (activeFilters ? ' (' + activeFilters + ' active)' : '');
     const filtered = players.filter(p => p.Name.toLowerCase().includes(name) &&
       (rounds[p.Token] || []).length >= rosterMinRounds);
     if (!filtered.length) {

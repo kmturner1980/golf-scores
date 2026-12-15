@@ -144,7 +144,7 @@ const GolfRecords = (() => {
     const season = rounds.filter(r => r.Year === year);
     const sets = { Season: calculate(season, byRound), Career: calculate(rounds, byRound) };
     root.replaceChildren();
-    add(root, 'summary', '🏆 Personal Bests');
+    add(root, 'summary', root.closest('#dashboard') ? 'Personal bests' : '\u{1F3C6} Personal Bests');
     const controls = add(root, 'div', null, 'best-controls');
     const scope = add(controls, 'select');
     scope.setAttribute('aria-label', 'Personal bests period');
@@ -180,7 +180,7 @@ const GolfRecords = (() => {
     root.replaceChildren();
     root.hidden = !winners.length;
     if (!winners.length) return;
-    add(root, 'summary', '🏆 Recent season achievements');
+    add(root, 'summary', 'Recent season achievements');
     const grid = add(root, 'div', null, 'best-grid');
     winners.sort((a,b) => order(b.x.c.r).localeCompare(order(a.x.c.r)));
     for (const { name, x } of winners.slice(0, 6)) {

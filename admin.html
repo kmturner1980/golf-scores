@@ -12,19 +12,18 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=merged1">
 <link rel="stylesheet" href="assets/css/performance.css?v=merged1">
 <link rel="stylesheet" href="assets/css/records.css">
+<link rel="stylesheet" href="assets/css/coach.css?v=1">
 </head>
 <body>
 <header class="app-header">
+  <img class="brand-logo" src="assets/img/ambrose-golf-logo.png" alt="" onerror="this.remove()">
+  <h1>Ambrose Golf</h1>
+  <span class="coach-label">Coaches</span>
   <button type="button" id="menuToggle" class="menu-toggle" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">
     <span class="menu-toggle-bar"></span>
     <span class="menu-toggle-bar"></span>
     <span class="menu-toggle-bar"></span>
   </button>
-  <img class="brand-logo" src="assets/img/ambrose-golf-logo.png" alt="Ambrose Golf" onerror="this.remove()">
-  <div>
-    <h1>Coach Admin</h1>
-    <p>Roster, rounds, and season stats</p>
-  </div>
   <nav id="menuPanel" class="menu-panel hidden" role="menu" aria-hidden="true" aria-labelledby="menuToggle">
     <button type="button" id="menuDashboard" class="menu-item" role="menuitem">Dashboard</button>
     <button type="button" id="menuYearMgmt" class="menu-item" role="menuitem">Year Management</button>
@@ -33,14 +32,14 @@
 </header>
 <main>
   <div id="loginCard" class="card">
-    <h2>Coach Login</h2>
+    <h2>Coach sign in</h2>
     <div id="loginMessage"></div>
     <form id="loginForm">
       <div class="field">
-        <label for="password">Admin Password</label>
-        <input type="password" id="password" required>
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required>
       </div>
-      <button type="submit" id="loginBtn">Log In</button>
+      <button type="submit" id="loginBtn">Sign in</button>
     </form>
   </div>
 
@@ -49,45 +48,28 @@
       <span class="spinner spinner-dark"></span>
       <span>Loading season data&hellip;</span>
     </div>
-    <div class="card">
+    <section class="card" id="teamHeatmap" aria-label="Team roster">
       <div class="season-heading">
-        <h2>Season</h2>
-        <button type="button" class="secondary" id="manageTeamsBtn">Assign Teams</button>
+        <h2>Team roster</h2>
+        <select id="yearSelect" aria-label="Season"></select>
+        <button type="button" id="manageTeamsBtn">Assign teams</button>
       </div>
       <div id="yearMessage"></div>
-      <div class="field" style="margin-bottom:0">
-        <label for="yearSelect">Viewing Season</label>
-        <select id="yearSelect"></select>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Team Totals</h2>
-      <div id="teamTiles"></div>
-    </div>
-
-    <section class="card" id="teamHeatmap" aria-label="Team roster">
-      <div class="performance-head roster-head">
-        <h2>Team roster</h2>
-        <select class="heat-period" id="rosterPeriod" aria-label="Roster period"></select>
-        <label for="rosterSort">Sort by</label>
+      <button type="button" id="toggleRosterTools" class="secondary" aria-expanded="false" aria-controls="rosterTools">Filters &amp; sorting</button>
+      <div class="roster-tools" id="rosterTools">
+        <input type="search" id="rosterNameFilter" aria-label="Filter by player name" placeholder="Find a player">
+        <select id="rosterPeriod" aria-label="Roster period"></select>
         <select id="rosterSort" aria-label="Sort roster"></select>
+        <label for="rosterMinRounds">Min. rounds</label>
+        <input type="number" id="rosterMinRounds" min="0" step="1" placeholder="0">
+        <button type="button" id="rosterFilterClearBtn" class="secondary">Clear</button>
+        <label class="roster-more"><input type="checkbox" id="rosterMore"> More stats</label>
       </div>
-      <div class="field-row" style="align-items:end; flex-wrap:wrap; margin-bottom:0.75rem">
-        <div class="field" style="margin-bottom:0; flex:1; min-width:160px">
-          <label for="rosterNameFilter">Filter by name</label>
-          <input type="text" id="rosterNameFilter" placeholder="Player name…">
-        </div>
-        <div class="field" style="margin-bottom:0; width:9rem">
-          <label for="rosterMinRounds">Min season rounds</label>
-          <input type="number" id="rosterMinRounds" min="0" step="1" placeholder="0">
-        </div>
-        <div class="field" style="margin-bottom:0">
-          <button type="button" id="rosterFilterClearBtn" class="secondary">Clear</button>
-        </div>
-      </div>
-      <label class="roster-more"><input type="checkbox" id="rosterMore"> More stats</label>
       <div id="rosterTable"></div>
+    </section>
+    <section class="card season-totals">
+      <h2>Season totals</h2>
+      <div id="teamTiles" class="table-scroll" tabindex="0"></div>
     </section>
     <details class="card bests" id="recentBests" hidden></details>
 
@@ -444,12 +426,12 @@
 <script src="assets/js/config.js?v=supabase1"></script>
 <script src="assets/js/api.js?v=teams1"></script>
 <script src="assets/js/stats.js"></script>
-<script src="assets/js/performance.js?v=merged1"></script>
+<script src="assets/js/performance.js?v=coach1"></script>
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
 <script src="assets/js/admin-logic.js?v=teams1"></script>
-<script src="assets/js/records.js"></script>
-<script src="assets/js/admin.js?v=merged1"></script>
+<script src="assets/js/records.js?v=coach1"></script>
+<script src="assets/js/admin.js?v=coach1"></script>
 </body>
 </html>
