@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/styles.css?v=teams1">
 <link rel="stylesheet" href="assets/css/performance.css">
 </head>
 <body>
@@ -49,7 +49,10 @@
       <span>Loading season data&hellip;</span>
     </div>
     <div class="card">
-      <h2>Season</h2>
+      <div class="season-heading">
+        <h2>Season</h2>
+        <button type="button" class="secondary" id="manageTeamsBtn">Assign Teams</button>
+      </div>
       <div id="yearMessage"></div>
       <div class="field" style="margin-bottom:0">
         <label for="yearSelect">Viewing Season</label>
@@ -115,10 +118,18 @@
           <p class="muted" style="margin:0.35rem 0 0">While locked, players can't submit new rounds into this season. You still can, from here.</p>
         </div>
 
-        <!-- Year roster (rendered by JS: each rostered player + Remove) -->
         <h4 style="margin-bottom:0.5rem">Roster</h4>
+        <p class="muted" id="teamInstructions">Select players to assign their team for this season only.</p>
         <div id="editYearRoster"></div>
         <div id="editYearRosterActions" class="field hidden" style="margin-top:0.5rem">
+          <div class="team-controls" id="bulkTeamControls">
+            <select id="bulkTeam" aria-label="Team for selected players">
+              <option value="">Choose team…</option>
+              <option>Varsity</option><option>JV</option><option>Unassigned</option>
+            </select>
+            <button type="button" id="assignTeamBtn" disabled>Assign Selected</button>
+          </div>
+          <div id="bulkTeamMessage" role="status"></div>
           <button type="button" id="editYearRemoveSelectedBtn" class="secondary" disabled>Remove Selected</button>
         </div>
 
@@ -235,6 +246,14 @@
         <button type="button" id="editSexBtn" class="secondary">Edit</button>
         <button type="button" id="saveSexBtn" class="hidden">Save</button>
         <button type="button" id="cancelSexBtn" class="secondary hidden">Cancel</button>
+      </div>
+      <div class="team-controls" id="detailTeamControls">
+        <label for="detailTeam" id="detailTeamLabel">Season team</label>
+        <select id="detailTeam">
+          <option>Unassigned</option><option>Varsity</option><option>JV</option>
+        </select>
+        <button type="button" id="saveTeamBtn" disabled>Save Team</button>
+        <span id="detailTeamMessage" role="status"></span>
       </div>
       <div id="playerDetailTiles" class="stat-grid" style="margin-bottom:1rem"></div>
       <section id="playerTrends" aria-label="Player performance trends"></section>
@@ -416,13 +435,13 @@
   </div>
 </main>
 <script src="assets/js/config.js?v=supabase1"></script>
-<script src="assets/js/api.js?v=supabase1"></script>
+<script src="assets/js/api.js?v=teams1"></script>
 <script src="assets/js/stats.js"></script>
 <script src="assets/js/performance.js"></script>
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
-<script src="assets/js/admin-logic.js"></script>
-<script src="assets/js/admin.js?v=performance1"></script>
+<script src="assets/js/admin-logic.js?v=teams1"></script>
+<script src="assets/js/admin.js?v=teams1"></script>
 </body>
 </html>

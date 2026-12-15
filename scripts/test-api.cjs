@@ -6,7 +6,9 @@ const fs = require('node:fs');
 async function run() {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec('create schema extensions; create role anon; create role authenticated;');
-  await db.exec(fs.readFileSync('supabase/migrations/20261214000000_golf.sql','utf8'));
+  for (const file of fs.readdirSync('supabase/migrations').filter(f => f.endsWith('.sql')).sort()) {
+    await db.exec(fs.readFileSync('supabase/migrations/' + file, 'utf8'));
+  }
   await db.exec("select golf.set_password('test-password-only'); set role anon");
   const call = async (action, params = {}) => (await db.query(
     'select public.golf_api($1::jsonb) as result', [JSON.stringify({ action, ...params })]
@@ -31,6 +33,22 @@ async function run() {
   await assert.rejects(admin('updateRound',{...round,roundId,holes:[{hole:1,par:3,score:0}]}));
   assert.equal((await history()).holeScores.length,9);
   const second = await admin('createYear',{label:'Spring',playerTokens:[token,token]});
+  const assign = async params => db.query('select public.golf_assign_team($1::jsonb)', [JSON.stringify(params)]);
+  const pick = { ...auth, yearId, tokens: [token, other], team: 'JV' };
+  const roster = async () => (await admin('adminData')).playerYears;
+  assert.ok((await roster()).every(m => m.Team === null));
+  await assert.rejects(assign({...pick,session:null}),/expired/);
+  await assert.rejects(assign({...pick,team:'Invalid'}),/Choose/);
+  await assert.rejects(assign({...pick,tokens:[]}),/Select/);
+  await assign(pick);
+  await assert.rejects(assign({...pick,yearId:second.yearId,team:'Varsity'}),/no longer/);
+  assert.equal((await roster()).find(m => m.YearID === second.yearId).Team,null);
+  await assign({...pick,yearId:second.yearId,tokens:[token],team:'Varsity'});
+  assert.equal((await roster()).find(m => m.YearID === second.yearId).Team,'Varsity');
+  assert.ok((await roster()).filter(m => m.YearID === yearId).every(m => m.Team === 'JV'));
+  await assign({...pick,team:null});
+  assert.ok((await roster()).filter(m => m.YearID === yearId).every(m => m.Team === null));
+  assert.equal((await history()).rounds[0].RoundID,roundId);
   await call('updatePlayerRound',{...round,roundId,yearId:second.yearId});
   assert.equal((await history()).rounds[0].Year,yearId);
   assert.equal((await history()).seasons[0].yearId,second.yearId);

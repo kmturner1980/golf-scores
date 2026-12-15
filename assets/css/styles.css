@@ -266,6 +266,30 @@ input, select {
 }
 .checkbox-row input[type="checkbox"] { width: auto; }
 
+.season-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+.season-heading h2 { margin: 0; }
+.team-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: .8rem 0;
+}
+.team-controls label { margin: 0; color: var(--accent-text); }
+.team-controls select { width: auto; min-height: 40px; }
+.team-controls button { min-height: 40px; }
+.team-member {
+  padding: .45rem .25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.team-member .pill { margin-left: auto; white-space: nowrap; }
+.team-member:has(:checked) { background: var(--blue-gray); }
+#bulkTeamMessage:not(:empty) { margin-bottom: .75rem; }
+#detailTeamMessage, #bulkTeamMessage { font-size: .9rem; }
+
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

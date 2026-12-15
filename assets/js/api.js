@@ -4,7 +4,8 @@ const Api = (() => {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
       throw new Error('Configure Supabase in assets/js/config.js first.');
     }
-    const response = await fetch(new URL('/rest/v1/rpc/golf_api', SUPABASE_URL), {
+    const rpc = payload.action === 'assignTeam' ? 'golf_assign_team' : 'golf_api';
+    const response = await fetch(new URL('/rest/v1/rpc/' + rpc, SUPABASE_URL), {
       method: 'POST',
       cache: 'no-store',
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json' },

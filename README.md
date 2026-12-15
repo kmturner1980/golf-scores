@@ -13,8 +13,8 @@ Anyone with a player code can read and edit that player's open-season scores.
 Keep the links private. There is no application-level rate limiter.
 
 1. Sign in to Supabase with your personal GitHub account and create a dedicated
-   project with the Data API enabled. Run
-   [the migration](supabase/migrations/20261214000000_golf.sql) once in the SQL editor.
+   project with the Data API enabled. Run the SQL files in
+   [supabase/migrations](supabase/migrations) once in filename order in the SQL editor.
 2. Set the coach password separately using `select golf.set_password('REPLACE_WITH_A_UNIQUE_PASSWORD');`
    in a private SQL session. Use 12 or more characters, up to 72 bytes. Avoid saving
    the plaintext in shared SQL history or source control. Rotation ends all sessions.
@@ -188,17 +188,26 @@ editable afterward from their detail view in the admin dashboard.
 
 ## Roster sorting and grouping
 
-The admin Roster (and Team Totals) is split into separate tables — Boys,
-Girls, and (if any player doesn't have a Sex set yet) Sex Not Set — each
-independently populated but sharing one sort setting. Click any Roster
+Use **Assign Teams** beside the Season heading (or **Year Management → Edit**)
+to select players, choose Varsity, JV or
+Unassigned and click **Assign Selected**. For one player, open their details
+from the roster or heatmap, choose the team and click **Save Team**.
+Team assignments belong to a single season. Existing memberships and players
+added or copied into a season start unassigned. Reassigning a player moves
+their entire season's statistics with them. Removing and re-adding a player
+clears the assignment but keeps their scores.
+
+Team Totals, the heatmap and Roster split the boys and girls into Varsity,
+JV and Unassigned groups. Empty groups are hidden. Players without a recorded
+sex have their own groups. All groups share one sort setting. Click any Roster
 column header (name, rounds, scoring average, fairway %, GIR %, putts,
 SG: Putting, SG: Off the Tee, birdies+, doubles, worse, status) to sort by
 it, click again to reverse
 direction. Players with no data for that column (e.g. no rounds logged yet)
 always sort to the bottom.
 
-Above the Roster tables, "Filter by name" narrows every Boys/Girls/Sex Not
-Set table to players whose name contains the typed text (case-insensitive),
+Above the Roster tables, "Filter by name" narrows every group
+to players whose name contains the typed text (case-insensitive),
 and "Min rounds played" drops anyone with fewer rounds logged than the
 number entered — handy for cut decisions ("who am I deciding between" by
 name, or "who hasn't played enough rounds yet"). Both filters combine (AND),

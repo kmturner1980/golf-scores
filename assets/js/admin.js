@@ -5,6 +5,14 @@
   const { isYearLockedRow, resolveViewingYearId, existingPlayerCandidates, importCandidatesFrom, roundCardFields, yearListRows, walkStepValidation, collectNewPlayers, buildConfirmSummary } = window.AdminLogic;
 
   const els = {
+    manageTeamsBtn: document.getElementById('manageTeamsBtn'),
+    bulkTeam: document.getElementById('bulkTeam'),
+    assignTeamBtn: document.getElementById('assignTeamBtn'),
+    bulkTeamMessage: document.getElementById('bulkTeamMessage'),
+    detailTeam: document.getElementById('detailTeam'),
+    detailTeamLabel: document.getElementById('detailTeamLabel'),
+    saveTeamBtn: document.getElementById('saveTeamBtn'),
+    detailTeamMessage: document.getElementById('detailTeamMessage'),
     loginCard: document.getElementById('loginCard'),
     loginForm: document.getElementById('loginForm'),
     loginMessage: document.getElementById('loginMessage'),
@@ -212,8 +220,20 @@
   }
 
   function rosterPlayersForYear(yearId) {
-    const tokens = rosterTokensForYear(yearId);
-    return data.players.filter((p) => tokens.has(p.Token));
+    return window.AdminLogic.seasonPlayers(data.players, data.playerYears, yearId);
+  }
+
+  async function assignTeam(yearId, tokens, choice) {
+    const team = choice === 'Unassigned' ? null : choice;
+    await Api.post({ action: 'assignTeam', session, yearId, tokens, team });
+    const selected = new Set(tokens);
+    for (const membership of data.playerYears) {
+      if (membership.YearID === yearId && selected.has(membership.PlayerToken)) membership.Team = team;
+    }
+    if (selectedYearId === yearId) {
+      renderTeamTiles();
+      renderRoster();
+    }
   }
 
   // Repopulates the Season selector from data.years. Resolves the initial
@@ -359,6 +379,13 @@
 
   async function loadData() {
     data = await Api.get({ action: 'adminData', session });
+    // The coach snapshot includes Team even when the assignment is null.
+    // Older databases can still manage their rosters during a staged rollout.
+    const supportsTeams = data.playerYears.some(row => 'Team' in row);
+    for (const id of ['teamInstructions', 'bulkTeamControls', 'detailTeamControls']) {
+      document.getElementById(id).classList.toggle('hidden', !supportsTeams);
+    }
+    els.manageTeamsBtn.hidden = !supportsTeams;
   }
 
   function statTiles(container, tiles) {
@@ -368,15 +395,12 @@
   }
 
   function renderTeamTiles() {
+    els.manageTeamsBtn.disabled = !selectedYearId;
     const holesByRound = Stats.groupBy(data.holeScores, 'RoundID');
     const roundsByPlayer = Stats.groupBy(yearRounds(), 'PlayerToken');
     const rosterPlayers = rosterPlayersForYear(selectedYearId);
 
-    const groups = [
-      { title: 'Boys', players: rosterPlayers.filter((p) => p.Sex === 'Boy') },
-      { title: 'Girls', players: rosterPlayers.filter((p) => p.Sex === 'Girl') },
-      { title: 'Sex Not Set', players: rosterPlayers.filter((p) => p.Sex !== 'Boy' && p.Sex !== 'Girl') }
-    ].filter((g) => g.players.length);
+    const groups = window.AdminLogic.teamGroups(rosterPlayers);
 
     GolfPerformance.heatmap(document.getElementById('teamHeatmap'), groups, roundsByPlayer, holesByRound, showPlayerDetail);
 
@@ -540,11 +564,9 @@
       return;
     }
 
-    const groups = [
-      { title: 'Boys', rows: rows.filter((r) => r.player.Sex === 'Boy') },
-      { title: 'Girls', rows: rows.filter((r) => r.player.Sex === 'Girl') },
-      { title: 'Sex Not Set', rows: rows.filter((r) => r.player.Sex !== 'Boy' && r.player.Sex !== 'Girl') }
-    ].filter((g) => g.rows.length);
+    const byPlayer = new Map(rows.map(row => [row.player, row]));
+    const groups = window.AdminLogic.teamGroups([...byPlayer.keys()])
+      .map(g => ({title: g.title, rows: g.players.map(p => byPlayer.get(p))}));
 
     els.rosterTable.innerHTML = groups.map((g) => `
       <h3>${escapeHtml(g.title)} (${g.rows.length})</h3>
@@ -609,6 +631,13 @@
     const avgDiff = Stats.averageDifferential(rounds, holesByRound);
 
     els.playerDetailName.textContent = player.Name;
+    const season = data.years.find(y => y.YearID === selectedYearId);
+    const membership = data.playerYears.find(m => m.YearID === selectedYearId && m.PlayerToken === token);
+    els.detailTeamLabel.textContent = (season?.Label || 'Season') + ' team';
+    els.detailTeam.value = membership?.Team || 'Unassigned';
+    els.detailTeam.disabled = !membership;
+    els.saveTeamBtn.disabled = true;
+    els.detailTeamMessage.textContent = '';
     GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound);
     els.playerDetailLink.value = playerLink(player.Token);
     els.playerDetailSexPill.textContent = player.Sex || 'Sex not set';
@@ -906,6 +935,8 @@
   // this season in one request (Reqs 5.4, 5.5).
   function renderEditYearRoster() {
     const players = rosterPlayersForYear(editingYearId);
+    els.bulkTeam.value = '';
+    els.bulkTeamMessage.textContent = '';
     els.editYearRosterActions.classList.toggle('hidden', !players.length);
     if (!players.length) {
       els.editYearRoster.innerHTML = '<p class="muted">No players rostered for this season yet.</p>';
@@ -916,8 +947,9 @@
         <input type="checkbox" id="editYearSelectAll"> Select all
       </label>
       ${players.map((p) => `
-      <label class="checkbox-row">
+      <label class="checkbox-row team-member">
         <input type="checkbox" class="edit-year-pick" value="${escapeHtml(p.Token)}"> ${escapeHtml(p.Name)}
+        ${els.manageTeamsBtn.hidden ? '' : `<span class="pill">${escapeHtml(p.Team || 'Unassigned')}</span>`}
       </label>`).join('')}
     `;
     const selectAll = document.getElementById('editYearSelectAll');
@@ -945,8 +977,38 @@
       selectAll.indeterminate = count > 0 && count < all.length;
     }
     els.editYearRemoveSelectedBtn.disabled = count === 0;
+    els.assignTeamBtn.disabled = !count || !els.bulkTeam.value;
+    els.assignTeamBtn.textContent = count ? `Assign Selected (${count})` : 'Assign Selected';
     els.editYearRemoveSelectedBtn.textContent = count ? `Remove Selected (${count})` : 'Remove Selected';
   }
+
+  els.bulkTeam.addEventListener('change', syncEditYearRemoveSelected);
+  els.manageTeamsBtn.addEventListener('click', () => {
+    if (!selectedYearId) return;
+    openYearMgmt();
+    openEditYear(selectedYearId);
+  });
+  els.assignTeamBtn.addEventListener('click', async () => {
+    const yearId = editingYearId;
+    const tokens = selectedEditYearTokens();
+    const team = els.bulkTeam.value;
+    if (!yearId || !tokens.length || !team) return;
+    els.bulkTeamMessage.textContent = '';
+    els.editYearRoster.inert = true;
+    els.bulkTeam.disabled = els.editYearRemoveSelectedBtn.disabled = true;
+    try {
+      await UI.withBusy(els.assignTeamBtn, 'Saving…', () => assignTeam(yearId, tokens, team));
+      if (yearId !== editingYearId) return;
+      renderEditYearRoster();
+      els.bulkTeamMessage.textContent = `Saved ${team} for ${tokens.length} player${tokens.length === 1 ? '' : 's'}.`;
+    } catch (err) {
+      if (yearId === editingYearId) els.bulkTeamMessage.textContent = err.message;
+    } finally {
+      els.editYearRoster.inert = false;
+      els.bulkTeam.disabled = false;
+      syncEditYearRemoveSelected();
+    }
+  });
 
   els.editYearRemoveSelectedBtn.addEventListener('click', async () => {
     els.editYearMessage.innerHTML = '';
@@ -1628,6 +1690,31 @@
   // the pushed player-view entry and the roster scroll position is restored.
   els.backToRosterTop.addEventListener('click', () => closePlayerDetail(false));
   els.backToRosterBottom.addEventListener('click', () => closePlayerDetail(false));
+
+  els.detailTeam.addEventListener('change', () => {
+    const m = data.playerYears.find(row => row.YearID === selectedYearId && row.PlayerToken === currentPlayerToken);
+    els.saveTeamBtn.disabled = !m || els.detailTeam.value === (m.Team || 'Unassigned');
+    els.detailTeamMessage.textContent = '';
+  });
+
+  els.saveTeamBtn.addEventListener('click', async () => {
+    const yearId = selectedYearId;
+    const token = currentPlayerToken;
+    const team = els.detailTeam.value;
+    els.detailTeam.disabled = true;
+    els.detailTeamMessage.textContent = '';
+    try {
+      await UI.withBusy(els.saveTeamBtn, 'Saving…', () => assignTeam(yearId, [token], team));
+      if (token === currentPlayerToken && yearId === selectedYearId) {
+        els.saveTeamBtn.disabled = true;
+        els.detailTeamMessage.textContent = 'Team saved.';
+      }
+    } catch (err) {
+      if (token === currentPlayerToken && yearId === selectedYearId) els.detailTeamMessage.textContent = err.message;
+    } finally {
+      els.detailTeam.disabled = false;
+    }
+  });
 
   els.editSexBtn.addEventListener('click', () => {
     const player = data.players.find((p) => p.Token === currentPlayerToken);

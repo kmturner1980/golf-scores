@@ -236,7 +236,32 @@
       });
   }
 
+  // Join only the selected season. A golfer can change levels between years.
+  function seasonPlayers(players, memberships, yearId) {
+    const teams = new Map(memberships.filter(m => m.YearID === yearId)
+      .map(m => [m.PlayerToken, m.Team]));
+    return players.filter(p => teams.has(p.Token)).map(p => ({ ...p, Team: teams.get(p.Token) }));
+  }
+
+  function teamGroups(players) {
+    const groups = [];
+    const supportsTeams = players.some(p => p.Team !== undefined);
+    for (const [sex, title] of [['Boy', 'Boys'], ['Girl', 'Girls'], [null, 'Sex Not Set']]) {
+      for (const team of ['Varsity', 'JV', null]) {
+        const members = players.filter(p => (sex ? p.Sex === sex : !['Boy', 'Girl'].includes(p.Sex))
+          && (p.Team || null) === team);
+        if (members.length) groups.push({
+          title: supportsTeams ? title + ' · ' + (team || 'Unassigned') : title,
+          players: members
+        });
+      }
+    }
+    return groups;
+  }
+
   return {
+    seasonPlayers,
+    teamGroups,
     isYearLockedRow: isYearLockedRow,
     resolveViewingYearId: resolveViewingYearId,
     existingPlayerCandidates: existingPlayerCandidates,
