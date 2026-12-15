@@ -54,15 +54,13 @@ Give each player one skill to work on and a way to see whether practice is payin
 
 ## Reliability and privacy
 
-The first two features are implemented and tested locally. Check them off after live verification.
-
-- [ ] **Recover a round in progress.** Save a draft on the device, offer to resume it after a refresh, and prevent duplicate submissions after a connection failure. Clear the draft after a successful save or explicit discard.
-- [ ] **Replace a lost player link.** Let a coach revoke the old link without losing the player's scores, memberships, or records.
 - [ ] **Individual coach accounts.** Allow separate sign-ins and remove access for a departing coach. Record who changed a score, season, or roster.
 - [ ] **Coach exports and recovery.** Export season results without private codes. Test restoring a backup in a separate project before relying on it.
 
 ## Shipped
 
+- [x] Encrypted drafts for players and coaches, with same-browser recovery, safe retries, and automatic cleanup on save or discard.
+- [x] Coach-controlled replacement of lost player links, preserving saved scores, memberships, and records.
 - [x] Supabase storage, private player links, and historical rounds carried over from Google Sheets.
 - [x] Four-digit years with independent High School and Junior High defaults, season locks, and season-specific Varsity and JV assignments.
 - [x] Mobile coach roster with filters, sorting, skill comparisons, advanced stats, and team totals.
