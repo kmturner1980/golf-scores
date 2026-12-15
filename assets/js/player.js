@@ -235,6 +235,7 @@
 
   function renderStatTiles(rounds, holeScores) {
     const holesByRound = Stats.groupBy(holeScores, 'RoundID');
+    GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound);
     let agg = Stats.withRates(Stats.aggregateRounds(rounds, holesByRound));
     agg = Stats.applyTournamentWeighting(agg, rounds, holesByRound);
     Object.assign(agg, Stats.aggregateOffTee(rounds, holesByRound, findCourseByName));

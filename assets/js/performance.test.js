@@ -1,0 +1,69 @@
+﻿const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
+const { values, windowRounds, metrics, band } = vm.runInNewContext(
+  [load('stats'), load('performance'), 'GolfPerformance'].join('\n')
+);
+const front = {
+  RoundID: 'a', Date: '2026-05-01', EntryMode: 'summary', HolesPlayed: '9F',
+  SummaryScore: 45, SummaryPutts: 18, SummaryGIR: 3, SummaryPenalties: 0,
+  SummaryFairwaysHit: 4, SummaryFairwaysAttempted: 6
+};
+const tournament = {
+  RoundID: 'b', Date: '2026-05-02', EntryMode: 'summary', HolesPlayed: '18',
+  IsTournament: true, SummaryScore: 80, SummaryGIR: null, SummaryFairwaysAttempted: 14
+};
+
+test('tournament weighting applies to scoring only and respects hole counts', () => {
+  const v = values([front, tournament], {});
+  assert.equal(v.score, 82);
+  assert.equal(v.putts, 36);
+  assert.equal(v.penalties, 0);
+  assert.equal(v.gir, 1 / 3);
+  assert.equal(v.fairways, 2 / 3);
+});
+
+test('back nine with detailed scores and partial putting data', () => {
+  const holes = Array.from({length: 9}, (_, i) => ({
+    Hole: i + 10, Score: 4, Par: i ? 4 : 3, FairwayHit: i < 5 ? 'Y' : 'R',
+    GIR: i < 3 ? 'Y' : 'N', Putts: i ? 2 : null, Penalties: i === 1 ? 1 : 0
+  }));
+  const r = {RoundID: 'c', HolesPlayed: '9B'};
+  const v = values([r], {c: holes});
+  assert.equal(v.score, 72);
+  assert.equal(v.fairways, 0.5);
+  assert.equal(v.gir, 1 / 3);
+  assert.equal(v.putts, 36);
+  assert.equal(v.penalties, 2);
+  assert.equal(values([r, front], {c: holes}).penalties, 1);
+});
+
+test('missing stats and empty seasons have no rating', () => {
+  const partial = values([{RoundID: 'd'}], {d: [{Par: 4, Score: 5}]});
+  assert.equal(partial.gir, null);
+  assert.equal(partial.penalties, null);
+  assert.equal(partial.fairways, null);
+  const v = values([tournament], {});
+  for (const metric of metrics) {
+    assert.equal(band(metric, values([], {})[metric.key]), 'missing');
+    if (metric.key !== 'score') assert.equal(v[metric.key], null);
+  }
+});
+
+test('periods sort by round date then submission time without reordering history', () => {
+  const sameDay = {...front, SubmittedAt: '2026-05-01T20:00:00Z'};
+  const history = [tournament, sameDay, front];
+  assert.deepEqual(windowRounds(history, 2), [sameDay, tournament]);
+  assert.deepEqual(windowRounds(history, 0), [front, sameDay, tournament]);
+  assert.equal(history[0], tournament);
+});
+
+test('coaching bands reward higher accuracy and lower stroke counts', () => {
+  for (const metric of metrics) {
+    assert.equal(band(metric, metric.good), metric.percent ? 'strong' : 'developing');
+    assert.equal(band(metric, metric.weak), metric.percent ? 'developing' : 'focus');
+    assert.equal(band(metric, 0), metric.percent ? 'focus' : 'strong');
+  }
+});

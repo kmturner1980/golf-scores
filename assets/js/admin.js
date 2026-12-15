@@ -378,6 +378,8 @@
       { title: 'Sex Not Set', players: rosterPlayers.filter((p) => p.Sex !== 'Boy' && p.Sex !== 'Girl') }
     ].filter((g) => g.players.length);
 
+    GolfPerformance.heatmap(document.getElementById('teamHeatmap'), groups, roundsByPlayer, holesByRound, showPlayerDetail);
+
     if (!groups.length) {
       els.teamTiles.innerHTML = '<p class="muted">No players rostered for this season yet.</p>';
       return;
@@ -607,6 +609,7 @@
     const avgDiff = Stats.averageDifferential(rounds, holesByRound);
 
     els.playerDetailName.textContent = player.Name;
+    GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound);
     els.playerDetailLink.value = playerLink(player.Token);
     els.playerDetailSexPill.textContent = player.Sex || 'Sex not set';
     els.playerDetailSexPill.classList.remove('hidden');

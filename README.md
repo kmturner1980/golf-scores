@@ -265,6 +265,24 @@ when computing scoring average — everywhere scoring average shows up
 birdie/bogey counts, penalties) is unaffected and uses the round normally. Tournament rounds are called out
 with a "Tournament" badge next to the date wherever rounds are listed.
 
+## Performance trends and team heatmap
+
+Players see their own trend chart below Season Stats. Coaches can open the
+same chart by selecting a player in the heatmap or roster. Choose a metric
+and the full season, last 10 rounds, or last 5 rounds. Tap a point or use the
+arrows to inspect a round. Each point represents one outing, in date order.
+The dashed line is the average for the selected period. Nine-hole scores,
+putts and penalties are scaled to 18 holes. Only scoring weights tournaments
+twice. A gap means the metric was unavailable for that round.
+
+The coach heatmap uses the selected season's roster and takes the last N
+rounds separately for each player. The team row pools those rounds. Select
+**How are the colors set?** to see the cutoffs. Fairways, GIR, putts and
+penalties follow the coaching advice thresholds. Scoring uses under 80 as
+a strength and 90 or more as a practice focus. These are coaching guides,
+not course-adjusted ratings. The heatmap and charts use the data already
+loaded by the page and require no Supabase changes.
+
 ## Coaching Focus (automated advice)
 
 Each player's detail view includes a "Coaching Focus" list — rule-of-thumb

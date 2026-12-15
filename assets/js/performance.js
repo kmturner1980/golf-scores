@@ -1,0 +1,218 @@
+﻿// Season-scoped views shared by the coach dashboard and private player page.
+const GolfPerformance = (() => {
+  // Cutoffs are in display order (strength, then practice priority).
+  const metrics = [
+    { key: 'score', label: 'Score /18', good: 80, weak: 90 },
+    { key: 'fairways', label: 'Fairways', good: 0.55, weak: 0.40, percent: true },
+    { key: 'gir', label: 'GIR', good: 0.40, weak: 0.25, percent: true },
+    { key: 'putts', label: 'Putts /18', good: 33, weak: 36 },
+    { key: 'penalties', label: 'Penalties /18', good: 1.8, weak: 3.6 }
+  ];
+  const present = v => v !== '' && v != null && Number.isFinite(Number(v));
+  const format = (metric, value) => metric.percent ? Stats.fmtPct(value) : Stats.fmtAvg(value);
+  const date = r => new Date(r.Date.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const ranges = '<option value="0">Full season</option><option value="10">Last 10 rounds</option><option value="5">Last 5 rounds</option>';
+
+  function windowRounds(rounds, count) {
+    return rounds.slice().sort((a, b) => a.Date.localeCompare(b.Date) ||
+      String(a.SubmittedAt || '').localeCompare(String(b.SubmittedAt || ''))).slice(-count);
+  }
+
+  function values(rounds, byRound) {
+    const agg = Stats.aggregateRounds(rounds, byRound);
+    const rates = Stats.applyTournamentWeighting(Stats.withRates(agg), rounds, byRound);
+    // Use only recorded opportunities. Optional totals left blank are unknown.
+    let penaltyHoles = 0, penalties = 0, attempts = 0, hits = 0, unknownGreens = 0;
+    for (const r of rounds) {
+      if (Stats.isSummaryRound(r)) {
+        if (present(r.SummaryPenalties)) {
+          penaltyHoles += Stats.holesCountFor(r);
+          penalties += Number(r.SummaryPenalties);
+        }
+        if (present(r.SummaryFairwaysHit) && Number(r.SummaryFairwaysAttempted) > 0) {
+          hits += Number(r.SummaryFairwaysHit);
+          attempts += Number(r.SummaryFairwaysAttempted);
+        }
+      } else {
+        for (const h of byRound[r.RoundID] || []) {
+          if (!Number(h.Par) || !Number(h.Score)) continue;
+          if (!h.GIR) unknownGreens++;
+          if (present(h.Penalties)) {
+            penaltyHoles++;
+            penalties += Number(h.Penalties);
+          }
+          if (Number(h.Par) !== 3 && h.FairwayHit && h.FairwayHit !== 'NA') {
+            attempts++;
+            if (h.FairwayHit === 'Y') hits++;
+          }
+        }
+      }
+    }
+    return {
+      score: rates.scoringAvgPer18,
+      fairways: attempts ? hits / attempts : null,
+      gir: agg.girCounted > unknownGreens ? agg.girHit / (agg.girCounted - unknownGreens) : null,
+      putts: rates.puttingAvgPer18,
+      penalties: penaltyHoles ? penalties * 18 / penaltyHoles : null
+    };
+  }
+
+  function band(metric, value) {
+    if (value == null) return 'missing';
+    const meets = cutoff => metric.percent ? value >= cutoff : value < cutoff;
+    return meets(metric.good) ? 'strong' : meets(metric.weak) ? 'developing' : 'focus';
+  }
+
+  function trends(root, rounds, byRound) {
+    const metricIndex = root.querySelector('.trend-metric')?.selectedIndex || 0;
+    const period = root.querySelector('.round-window')?.value || '0';
+    root.innerHTML = `<div class="performance-head">
+      <h2>Performance trends</h2>
+      <select class="trend-metric" aria-label="Trend metric">${metrics.map(m => `<option>${m.label}</option>`).join('')}</select>
+      <select class="round-window" aria-label="Trend period">${ranges}</select>
+    </div><div class="trend-body"></div>`;
+    const picker = root.querySelector('.trend-metric');
+    const range = root.querySelector('.round-window');
+    const body = root.querySelector('.trend-body');
+    picker.selectedIndex = metricIndex;
+    range.value = period;
+    function draw() {
+      const metric = metrics[picker.selectedIndex];
+      const selected = windowRounds(rounds, Number(range.value));
+      const series = selected.map(r => values([r], byRound)[metric.key]);
+      const recorded = series.filter(present);
+      if (!recorded.length) {
+        body.innerHTML = '<p class="muted">No ' + metric.label.toLowerCase() + ' data for this period.</p>';
+        return;
+      }
+      const average = values(selected, byRound)[metric.key];
+      const best = metric.percent ? Math.max(...recorded) : Math.min(...recorded);
+      const step = metric.percent ? 0.1 : metric.key === 'penalties' ? 0.5 : 1;
+      const low = Math.max(0, Math.floor(Math.min(...recorded) / step) * step - step);
+      const high = Math.min(metric.percent ? Math.max(1, ...recorded) : Infinity,
+        Math.ceil(Math.max(...recorded) / step) * step + step);
+      const y = v => 100 * (high - v) / (high - low);
+      const x = i => series.length === 1 ? 50 : i * 100 / (series.length - 1);
+      let path = '';
+      const points = series.map((v, i) => {
+        if (v == null) return '';
+        path += (series[i - 1] == null ? 'M' : 'L') + x(i) + ',' + y(v);
+        return `<span class="trend-dot" style="left:${x(i)}%;top:${y(v)}%"></span>`;
+      }).join('');
+      const fmt = v => format(metric, v);
+      body.innerHTML = `<div class="trend-summary">
+        <span>Average <b>${fmt(average)}</b></span><span>Best <b>${fmt(best)}</b></span>
+        <span>${recorded.length} of ${selected.length} rounds tracked</span></div>
+        <div class="trend-plot" aria-hidden="true">
+          ${[high, (high + low) / 2, low].map(v => `<div class="trend-guide" style="top:${y(v)}%"><span>${fmt(v)}</span></div>`).join('')}
+          <div class="trend-average" style="top:${y(average)}%"></div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+          ${points}<span class="trend-marker"></span>
+        </div>
+        <div class="trend-dates"><span>${date(selected[0])}</span><span>${selected.length > 1 ? date(selected.at(-1)) : ''}</span></div>
+        <div class="trend-readout">
+          <button type="button" class="secondary" aria-label="Previous round">‹</button>
+          <div aria-live="polite"><strong></strong><div class="muted"></div></div>
+          <button type="button" class="secondary" aria-label="Next round">›</button>
+        </div>
+        <div class="muted trend-note">Dashed line shows the average. ${metric.percent ? 'Higher' : 'Lower'} is better. ${metric.key === 'score' ? 'Tournament rounds count twice in the average.' : ''}${recorded.length < series.length ? ' Gaps mean no data.' : ''}</div>`;
+      const plot = body.querySelector('.trend-plot');
+      const [prev, next] = body.querySelectorAll('button');
+      const marker = plot.querySelector('.trend-marker');
+      let index;
+      function select(i) {
+        if (i === index || !selected[i]) return;
+        index = i;
+        const r = selected[i];
+        marker.hidden = series[i] == null;
+        marker.style.left = x(i) + '%';
+        marker.style.top = y(series[i]) + '%';
+        body.querySelector('strong').textContent = date(r) + ' · ' + metric.label + ' · ' + (series[i] == null ? 'Not tracked' : fmt(series[i]));
+        body.querySelector('.trend-readout .muted').textContent = [r.Course, Stats.holesCountFor(r) + ' holes',
+          Stats.isTournamentRound(r) ? 'Tournament' : ''].filter(Boolean).join(' · ');
+        prev.disabled = i === 0;
+        next.disabled = i === selected.length - 1;
+      }
+      prev.onclick = () => select(index - 1);
+      next.onclick = () => select(index + 1);
+      plot.onpointerdown = plot.onpointermove = e => {
+        const box = plot.getBoundingClientRect();
+        select(Math.round((e.clientX - box.left) / box.width * (series.length - 1)));
+      };
+      select(series.length - 1);
+    }
+    picker.onchange = range.onchange = draw;
+    draw();
+  }
+
+  function heatmap(root, groups, roundsByPlayer, byRound, showPlayer) {
+    root.hidden = !groups.length;
+    const period = root.querySelector('select')?.value || '0';
+    root.innerHTML = `<div class="performance-head"><h2>Team heatmap</h2>
+      <select aria-label="Heatmap period">${ranges}</select></div>
+      <div class="heat-legend"><span class="strong">✓ Strength</span><span class="developing">• Developing</span>
+      <span class="focus">! Practice focus</span><span>— No data</span></div>
+      <p class="muted">Select a player to see their trends. Each team row combines the rounds shown for that group.</p>
+      <div class="heat-tables"></div>
+      <details class="heat-key"><summary>How are the colors set?</summary>
+      <p>Each period uses each golfer’s most recent rounds in the selected season. Scoring, putting and penalties are per 18 holes. Tournament scores count twice. Missing stats are excluded. GIR means greens in regulation.</p>
+      <div class="table-scroll"><table><thead><tr><th>Metric</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
+      ${metrics.map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
+      </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;
+    const range = root.querySelector('select');
+    range.value = period;
+    const tables = root.querySelector('.heat-tables');
+    function draw() {
+      tables.replaceChildren();
+      for (const group of groups) {
+        const players = group.players.slice().sort((a,b) => a.Name.localeCompare(b.Name));
+        const table = document.createElement('table');
+        table.innerHTML = `<caption></caption><thead><tr><th scope="col">Player</th><th scope="col">Rounds</th>
+          ${metrics.map(m => `<th scope="col">${m.label}</th>`).join('')}</tr></thead><tbody></tbody>`;
+        table.caption.textContent = group.title;
+        function addRow(player, rounds) {
+          const row = table.tBodies[0].insertRow();
+          const name = document.createElement('th');
+          name.scope = 'row';
+          row.append(name);
+          if (player) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = player.Name;
+            button.onclick = () => showPlayer(player.Token);
+            name.append(button);
+          } else {
+            name.textContent = 'Team';
+            row.className = 'heat-total';
+          }
+          row.insertCell().textContent = rounds.length;
+          const stats = values(rounds, byRound);
+          for (const m of metrics) {
+            const cell = row.insertCell();
+            const v = stats[m.key];
+            const level = band(m, v);
+            const symbol = { strong: '✓', developing: '•', focus: '!', missing: '' }[level];
+            cell.className = level;
+            cell.textContent = symbol + ' ' + format(m, v);
+            cell.setAttribute('aria-label', format(m, v) + ', ' + (level === 'missing' ? 'No data' : level));
+          }
+        }
+        const all = players.flatMap(p => {
+          const rounds = windowRounds(roundsByPlayer[p.Token] || [], Number(range.value));
+          addRow(p, rounds);
+          return rounds;
+        });
+        addRow(null, all);
+        const scroll = document.createElement('div');
+        scroll.className = 'table-scroll';
+        scroll.tabIndex = 0;
+        scroll.append(table);
+        tables.append(scroll);
+      }
+    }
+    range.onchange = draw;
+    draw();
+  }
+
+  return { trends, heatmap, values, windowRounds, band, metrics };
+})();
