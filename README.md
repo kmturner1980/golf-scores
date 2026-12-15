@@ -290,9 +290,8 @@ twice. A gap means the metric was unavailable for that round.
 The coach heatmap uses the selected season's roster and takes the last N
 rounds separately for each player. The team row pools those rounds. Select
 **How are the colors set?** to see the cutoffs. Fairways, GIR, putts and
-penalties follow the coaching advice thresholds. Scoring uses under 80 as
-a strength and 90 or more as a practice focus. These are coaching guides,
-not course-adjusted ratings. The heatmap and charts use the data already
+penalties follow the coaching advice thresholds. Score /18 shows the numeric
+average without a coaching rating. The heatmap and charts use the data already
 loaded by the page and require no Supabase changes.
 
 ## Coaching Focus (automated advice)

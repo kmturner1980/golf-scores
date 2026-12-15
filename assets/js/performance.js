@@ -2,7 +2,7 @@
 const GolfPerformance = (() => {
   // Cutoffs are in display order (strength, then practice priority).
   const metrics = [
-    { key: 'score', label: 'Score /18', good: 80, weak: 90 },
+    { key: 'score', label: 'Score /18' },
     { key: 'fairways', label: 'Fairways', good: 0.55, weak: 0.40, percent: true },
     { key: 'gir', label: 'GIR', good: 0.40, weak: 0.25, percent: true },
     { key: 'putts', label: 'Putts /18', good: 33, weak: 36 },
@@ -59,6 +59,7 @@ const GolfPerformance = (() => {
 
   function band(metric, value) {
     if (value == null) return 'missing';
+    if (metric.good == null) return null;
     const meets = cutoff => metric.percent ? value >= cutoff : value < cutoff;
     return meets(metric.good) ? 'strong' : meets(metric.weak) ? 'developing' : 'focus';
   }
@@ -184,7 +185,7 @@ const GolfPerformance = (() => {
       <details class="heat-key"><summary>How are the colors set?</summary>
       <p>Each period uses each golfer’s most recent rounds in the selected season. Scoring, putting and penalties are per 18 holes. Tournament scores count twice. Missing stats are excluded. GIR means greens in regulation.</p>
       <div class="table-scroll"><table><thead><tr><th>Metric</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
-      ${metrics.map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
+      ${metrics.filter(m => m.good != null).map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
       </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;
     const range = root.querySelector('.heat-period');
     const sort = root.querySelector('#heatSort');
@@ -236,6 +237,10 @@ const GolfPerformance = (() => {
             const cell = row.insertCell();
             const v = stats[m.key];
             const level = band(m, v);
+            if (level === null) {
+              cell.textContent = format(m, v);
+              continue;
+            }
             const symbol = { strong: '✓', developing: '•', focus: '!', missing: '' }[level];
             cell.className = level;
             cell.textContent = symbol + ' ' + format(m, v);

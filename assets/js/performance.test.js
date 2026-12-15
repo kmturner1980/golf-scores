@@ -75,8 +75,13 @@ test('periods sort by round date then submission time without reordering history
   assert.equal(history[0], tournament);
 });
 
+test('scores are displayed without coaching bands for every score range', () => {
+  const score = metrics.find(m => m.key === 'score');
+  for (const value of [72, 85, 99]) assert.equal(band(score, value), null);
+});
+
 test('coaching bands reward higher accuracy and lower stroke counts', () => {
-  for (const metric of metrics) {
+  for (const metric of metrics.filter(m => m.key !== 'score')) {
     assert.equal(band(metric, metric.good), metric.percent ? 'strong' : 'developing');
     assert.equal(band(metric, metric.weak), metric.percent ? 'developing' : 'focus');
     assert.equal(band(metric, 0), metric.percent ? 'focus' : 'strong');
