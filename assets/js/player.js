@@ -15,9 +15,9 @@
   function populateSeasonSelect() {
     const seasons = playerData.seasons || [];
     els.seasonSelect.innerHTML = seasons.map((s) =>
-      `<option value="${escapeHtml(s.yearId)}">${escapeHtml(s.label)}${s.isLocked ? ' (Locked)' : ''}</option>`).join('');
+      `<option value="${escapeHtml(s.yearId)}">${escapeHtml(s.label)}${s.isLocked ? ' (Locked)' : s.isDefault ? ' (Default)' : ''}</option>`).join('');
     if (!seasons.some((s) => s.yearId === selectedSeasonId)) {
-      const open = seasons.find((s) => !s.isLocked);
+      const open = seasons.find(s => s.isDefault && !s.isLocked) || seasons.find(s => !s.isLocked);
       selectedSeasonId = (open || seasons[0] || {}).yearId || null;
     }
     els.seasonSelect.value = selectedSeasonId || '';

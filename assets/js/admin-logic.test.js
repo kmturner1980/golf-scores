@@ -994,6 +994,15 @@
     }
   });
 
+  test('shared default overrides a remembered season and appears in management', function () {
+    var years = [{YearID:'a', CreatedAt:'2026-06-01'}, {YearID:'b', CreatedAt:'2026-01-01', IsDefault:true}];
+    assertEqual(resolveViewingYearId(years, 'a'), 'b');
+    assertEqual(resolveViewingYearId(years, null), 'b');
+    assertEqual(yearListRows(years)[1].isDefault, true);
+    years[1].IsLocked = true;
+    assertEqual(resolveViewingYearId(years, 'a'), 'a');
+  });
+
   test('Property 2: each row isLocked matches isYearLockedRow', function () {
     for (var i = 0; i < PROP_ITERATIONS; i++) {
       var years = genSeasonList();

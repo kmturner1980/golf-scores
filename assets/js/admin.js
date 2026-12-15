@@ -246,9 +246,7 @@
     }
   }
 
-  // Repopulates the Season selector from data.years. Resolves the initial
-  // selection from persisted state via resolveViewingYearId, following the
-  // stored -> newest open -> newest -> null precedence chain (Reqs 3.2-3.4, 3.6).
+  // Repopulate after a refresh without interrupting manual season browsing.
   function populateYearSelect() {
     const years = Array.isArray(data.years) ? data.years : [];
     if (!years.length) {
@@ -260,14 +258,13 @@
     }
     const sorted = [...years].sort((a, b) => new Date(b.CreatedAt) - new Date(a.CreatedAt));
     els.yearSelect.innerHTML = sorted.map((y) =>
-      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(y.Label)}${isYearLockedRow(y) ? ' (Locked)' : ''}</option>`
+      `<option value="${escapeHtml(y.YearID)}">${escapeHtml(y.Label)}${isYearLockedRow(y) ? ' (Locked)' : y.IsDefault ? ' (Default)' : ''}</option>`
     ).join('');
-    // Read the last-viewed season once and resolve the initial selection via the
-    // pure precedence resolver: stored -> newest open -> newest -> null (Reqs 3.2-3.4,
-    // 3.6). The resolver never returns an id absent from `years`.
+    // Preserve a coach's current view across edits. Use the shared default on launch.
     els.yearMessage.textContent = '';
-    const storedId = Store.readViewingYearId();
-    selectedYearId = resolveViewingYearId(data.years, storedId);
+    if (!data.years.some(y => y.YearID === selectedYearId)) {
+      selectedYearId = resolveViewingYearId(data.years, Store.readViewingYearId());
+    }
     els.yearSelect.value = selectedYearId || '';
     // If the persisted read failed, `storageOk` flipped false during the
     // readViewingYearId() call above and the resolver already fell back to
@@ -275,7 +272,7 @@
     // so the user understands why their last-viewed season wasn't restored
     // (Req 3.7). Only shown when seasons exist (the empty-state message owns
     // #yearMessage otherwise, and that path returns before reaching here).
-    if (!storageOk && (data.years || []).length) {
+    if (!storageOk && !data.years.some(y => y.IsDefault)) {
       els.yearMessage.innerHTML =
         '<div class="muted">Couldn\u2019t restore your last-viewed season; showing the newest open season.</div>';
     }
@@ -698,6 +695,9 @@
     // scroll BEFORE we push ours and capture the (now-restored) dashboard scroll.
     if (playerViewOpen) closePlayerDetail(false);
     dashScrollY = window.scrollY;                    // capture exact dashboard position
+    els.yearMgmtMessage.replaceChildren();
+    els.yearList.classList.remove('hidden');
+    els.addYearBtn.classList.remove('hidden');
     els.yearMgmt.classList.remove('hidden');
     els.dashboard.classList.add('year-mgmt-open');
     yearMgmtOpen = true;
@@ -739,16 +739,37 @@
       els.yearList.innerHTML = '<p class="muted">No seasons yet.</p>';
       return;
     }
-    els.yearList.innerHTML = rows.map((row) => `
+    els.yearList.innerHTML = '<p class="muted">The default season opens for coaches and players on its roster. Locking it clears the default.</p>' + rows.map((row) => `
       <div class="field-row" data-year-row="${escapeHtml(row.yearId)}" style="align-items:center; margin-bottom:0.5rem">
         <div class="field" style="margin-bottom:0; flex:1">
-          ${escapeHtml(row.label)}${row.isLocked ? ' <span class="pill">Locked</span>' : ''}
+          ${escapeHtml(row.label)}${row.isLocked ? ' <span class="pill">Locked</span>' : row.isDefault ? ' <span class="pill">Default</span>' : ''}
         </div>
-        <div class="field" style="margin-bottom:0">
+        <div class="season-actions">
+          ${row.isLocked || row.isDefault ? '' : `<button type="button" class="set-default-season secondary" data-year-id="${escapeHtml(row.yearId)}">Set as Default Season</button>`}
           <button type="button" class="secondary edit-year" data-year-id="${escapeHtml(row.yearId)}">Edit</button>
         </div>
       </div>
     `).join('');
+
+    els.yearList.querySelectorAll('.set-default-season').forEach(btn => {
+      btn.onclick = async () => {
+        const yearId = btn.dataset.yearId;
+        els.yearMgmtMessage.replaceChildren();
+        const buttons = els.yearList.querySelectorAll('.set-default-season');
+        buttons.forEach(b => { b.disabled = true; });
+        try {
+          await UI.withBusy(btn, 'Saving…', () => Api.post({ action: 'setDefaultSeason', yearId, session }));
+          selectedYearId = yearId;
+          await refresh();
+          const year = data.years.find(y => y.IsDefault);
+          els.yearMgmtMessage.textContent = year ? year.Label + ' is the default season.' : 'No default season is set.';
+        } catch (err) {
+          els.yearMgmtMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+        } finally {
+          buttons.forEach(b => { b.disabled = false; });
+        }
+      };
+    });
 
     // Edit: opens the Edit-Year panel scoped to this row's YearID. openEditYear
     // is provided by Task 6.1; guard so this list-level rendering lands
@@ -778,6 +799,7 @@
     const year = (data.years || []).find((y) => y.YearID === yearId);
     if (!year) return;                               // unknown season: no-op
     editingYearId = yearId;
+    els.yearMgmtMessage.replaceChildren();
     // Focus the panel: hide the list + Add-New-Year control while editing so
     // the edit panel reads as the sole content of the Year Management view.
     // closeEditYear reverses this.
@@ -1765,7 +1787,7 @@
         Api.post({ action: 'setYearLocked', session, yearId, locked: nextLocked }));
       await refresh();
       openEditYear(yearId);
-      els.editYearMessage.innerHTML = `<div class="success">Season ${nextLocked ? 'locked' : 'unlocked'}.</div>`;
+      els.editYearMessage.innerHTML = `<div class="success">Season ${nextLocked ? 'locked' : 'unlocked'}.${year.IsDefault && nextLocked ? ' The default season was cleared.' : ''}</div>`;
     } catch (err) {
       els.editYearMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
     }

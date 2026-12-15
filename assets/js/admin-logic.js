@@ -25,7 +25,7 @@
   }
 
   // Pure precedence resolver for which season the dashboard should view on load.
-  // Precedence: a stored id that matches a loaded season -> the most-recently-
+  // Precedence: shared open default -> a valid stored id -> the most-recently-
   // created unlocked season -> the most-recently-created season -> null (no
   // seasons). No DOM, no storage; all inputs are passed in, so this is
   // directly testable.
@@ -36,6 +36,8 @@
   function resolveViewingYearId(years, storedId) {
     var list = Array.isArray(years) ? years : [];
     if (!list.length) return null;                                   // Req 3.6
+    var preferred = list.find(function (y) { return y.IsDefault && !isYearLockedRow(y); });
+    if (preferred) return preferred.YearID;
     if (storedId && list.some(function (y) { return y.YearID === storedId; })) {
       return storedId;                                               // Req 3.2
     }
@@ -231,7 +233,8 @@
         return {
           yearId: y.YearID,
           label: y.Label,
-          isLocked: isYearLockedRow(y)
+          isLocked: isYearLockedRow(y),
+          isDefault: !!y.IsDefault
         };
       });
   }

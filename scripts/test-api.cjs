@@ -33,6 +33,25 @@ async function run() {
   await assert.rejects(admin('updateRound',{...round,roundId,holes:[{hole:1,par:3,score:0}]}));
   assert.equal((await history()).holeScores.length,9);
   const second = await admin('createYear',{label:'Spring',playerTokens:[token,token]});
+  const setDefault = params => db.query('select public.golf_set_default_season($1::jsonb)', [JSON.stringify(params)]);
+  const defaults = async () => (await admin('adminData')).years.filter(y => y.IsDefault).map(y => y.YearID);
+  assert.deepEqual(await defaults(), []);
+  await assert.rejects(setDefault({token,yearId}), /expired/);
+  await setDefault({...auth,yearId:second.yearId});
+  assert.deepEqual(await defaults(), [second.yearId]);
+  assert.equal((await history()).seasons.find(s => s.isDefault).yearId,second.yearId);
+  assert.ok((await call('getPlayer',{token:other})).seasons.every(s => !s.isDefault));
+  await assert.rejects(setDefault({...auth,yearId:'missing'}), /unlocked/);
+  assert.deepEqual(await defaults(), [second.yearId]);
+  await setDefault({...auth,yearId});
+  assert.deepEqual(await defaults(), [yearId]);
+  await admin('setYearLocked',{yearId,locked:true});
+  assert.deepEqual(await defaults(), []);
+  await setDefault({...auth,yearId:second.yearId});
+  await assert.rejects(setDefault({...auth,yearId}), /unlocked/);
+  assert.deepEqual(await defaults(), [second.yearId]);
+  await admin('setYearLocked',{yearId,locked:false});
+  assert.deepEqual(await defaults(), [second.yearId]);
   const assign = async params => db.query('select public.golf_assign_team($1::jsonb)', [JSON.stringify(params)]);
   const pick = { ...auth, yearId, tokens: [token, other], team: 'JV' };
   const roster = async () => (await admin('adminData')).playerYears;
@@ -84,6 +103,7 @@ async function run() {
   await assert.rejects(call('importData',{...login,data}),/empty/);
   await db.exec("reset role; update golf.sessions set expires = now() - interval '1 minute'; set role anon");
   await assert.rejects(call('adminData',login),/expired/);
+  await assert.rejects(setDefault({...login,yearId}),/expired/);
   await db.close();
   console.log('Golf API integration checks passed');
 }
