@@ -83,6 +83,7 @@
     rosterNameFilter: document.getElementById('rosterNameFilter'),
     rosterMinRounds: document.getElementById('rosterMinRounds'),
     rosterFilterClearBtn: document.getElementById('rosterFilterClearBtn'),
+    rosterSort: document.getElementById('rosterSort'),
     playerDetail: document.getElementById('playerDetail'),
     backToRosterTop: document.getElementById('backToRosterTop'),
     backToRosterBottom: document.getElementById('backToRosterBottom'),
@@ -157,6 +158,11 @@
   let editingRoundId = null;
   let sortKey = 'avg';
   let sortDir = 'asc';
+  els.rosterSort.innerHTML = GolfPerformance.sortOptions;
+  els.rosterSort.addEventListener('change', () => {
+    [sortKey, sortDir] = els.rosterSort.value.split('-');
+    renderRoster();
+  });
   let selectedYearId = null;
   // Roster-only filters (name substring + minimum rounds played), used to
   // narrow the Boys/Girls tables e.g. when deciding who to cut. Team Totals
@@ -474,7 +480,8 @@
     const sorted = sortRows(rows);
     const headerHtml = ROSTER_COLUMNS.map((c) => {
       const arrow = sortKey === c.key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
-      return `<th class="clickable" data-sort-key="${c.key}">${c.label}${arrow}</th>`;
+      const state = sortKey === c.key ? `aria-sort="${sortDir === 'asc' ? 'ascending' : 'descending'}"` : '';
+      return `<th class="clickable" data-sort-key="${c.key}" ${state}>${c.label}${arrow}</th>`;
     }).join('') + '<th></th>';
     return `<table>
       <thead><tr>${headerHtml}</tr></thead>
@@ -534,6 +541,16 @@
   }
 
   function renderRoster() {
+    // Keep the mobile control in sync with the additional desktop columns.
+    els.rosterSort.querySelector('[data-extra]')?.remove();
+    const order = sortKey + '-' + sortDir;
+    if (!els.rosterSort.querySelector(`option[value="${order}"]`)) {
+      const column = ROSTER_COLUMNS.find(c => c.key === sortKey);
+      const extra = new Option(column.label + (sortDir === 'asc' ? ' ▲' : ' ▼'), order);
+      extra.dataset.extra = '';
+      els.rosterSort.add(extra);
+    }
+    els.rosterSort.value = order;
     const holesByRound = Stats.groupBy(data.holeScores, 'RoundID');
     const roundsByPlayer = Stats.groupBy(yearRounds(), 'PlayerToken');
     const rosterPlayers = rosterPlayersForYear(selectedYearId);
@@ -581,7 +598,7 @@
           sortDir = sortDir === 'asc' ? 'desc' : 'asc';
         } else {
           sortKey = key;
-          sortDir = 'asc';
+          sortDir = key === 'rounds' ? 'desc' : 'asc';
         }
         renderRoster();
       });

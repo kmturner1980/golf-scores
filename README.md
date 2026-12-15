@@ -199,7 +199,10 @@ clears the assignment but keeps their scores.
 
 Team Totals, the heatmap and Roster split the boys and girls into Varsity,
 JV and Unassigned groups. Empty groups are hidden. Players without a recorded
-sex have their own groups. All groups share one sort setting. Click any Roster
+sex have their own groups. Use **Sort by** on the roster or heatmap to order
+each group by name, rounds or average score per 18 in either direction.
+The heatmap uses its selected period and keeps the team row last. The roster
+uses the full season. Each view keeps its own sort order. Click any Roster
 column header (name, rounds, scoring average, fairway %, GIR %, putts,
 SG: Putting, SG: Off the Tee, birdies+, doubles, worse, status) to sort by
 it, click again to reverse

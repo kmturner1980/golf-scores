@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
-const { values, windowRounds, metrics, band } = vm.runInNewContext(
+const { values, windowRounds, metrics, band, heatRows } = vm.runInNewContext(
   [load('stats'), load('performance'), 'GolfPerformance'].join('\n')
 );
 const front = {
@@ -15,6 +15,21 @@ const tournament = {
   RoundID: 'b', Date: '2026-05-02', EntryMode: 'summary', HolesPlayed: '18',
   IsTournament: true, SummaryScore: 80, SummaryGIR: null, SummaryFairwaysAttempted: 14
 };
+
+test('heatmap sorting uses the displayed period, keeps blanks last and leaves the roster intact', () => {
+  const players = ['Bea', 'Cal', 'Ari'].map(Name => ({Name, Token: Name}));
+  const rounds = { Bea: [front, tournament], Cal: [{...front, SummaryScore: 41}] };
+  const names = (order, count = 0) => heatRows(players, rounds, {}, count, order)
+    .map(row => row.player.Name).join(' ');
+  assert.equal(names('name-asc'), 'Ari Bea Cal');
+  assert.equal(names('name-desc'), 'Cal Bea Ari');
+  assert.equal(names('rounds-desc'), 'Bea Cal Ari');
+  assert.equal(names('rounds-asc'), 'Ari Cal Bea');
+  assert.equal(names('avg-asc'), 'Bea Cal Ari'); // tied at 82, then name
+  assert.equal(names('avg-desc', 1), 'Cal Bea Ari');
+  assert.equal(names('avg-asc', 1), 'Bea Cal Ari');
+  assert.equal(players[0].Name, 'Bea');
+});
 
 test('tournament weighting applies to scoring only and respects hole counts', () => {
   const v = values([front, tournament], {});
