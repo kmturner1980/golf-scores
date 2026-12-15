@@ -54,7 +54,7 @@ Give each player one skill to work on and a way to see whether practice is payin
 
 ## Reliability and privacy
 
-These can ship independently of the coaching features.
+The first two features are implemented and tested locally. Check them off after live verification.
 
 - [ ] **Recover a round in progress.** Save a draft on the device, offer to resume it after a refresh, and prevent duplicate submissions after a connection failure. Clear the draft after a successful save or explicit discard.
 - [ ] **Replace a lost player link.** Let a coach revoke the old link without losing the player's scores, memberships, or records.

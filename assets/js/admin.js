@@ -155,6 +155,9 @@
   ];
 
   let currentPlayerToken = null;
+  let roundDraft;
+  const linkStatus = document.getElementById('linkStatus');
+  const replaceLink = document.getElementById('replaceLink');
   let rosterScrollY = 0;              // window scrollY captured when the player view opens
   let playerViewOpen = false;         // whether the full-screen player view is showing
   let dashScrollY = 0;                // window scrollY captured when the Year Management view opens
@@ -422,7 +425,37 @@
     `).join('');
   }
 
+  let draftListVersion = 0;
+  async function showCoachDrafts() {
+    const version = ++draftListVersion;
+    const root = document.getElementById('coachDrafts');
+    root.hidden = true;
+    root.replaceChildren();
+    const drafts = await Promise.all(data.players.map(async player =>
+      [player, await RoundDraft.find('coach', player.DraftKey)]));
+    if (version !== draftListVersion) return;
+    for (const [player, entries] of drafts) {
+      for (const [year, edit] of entries) {
+        if (year !== selectedYearId) continue;
+        const round = edit && data.rounds.find(r => r.RoundID === edit && r.PlayerToken === player.Token && r.Year === year);
+        if (edit && !round) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary';
+        button.textContent = 'Resume draft · ' + player.Name + (round ? ' · ' + round.Date : '');
+        button.onclick = () => {
+          showPlayerDetail(player.Token);
+          if (edit) openEditRound(edit);
+          else openAddRound();
+        };
+        root.append(button);
+        root.hidden = false;
+      }
+    }
+  }
+
   function renderTeamTiles() {
+    showCoachDrafts();
     const season = data.years.find(y => y.YearID === selectedYearId);
     document.getElementById('rosterHeading').textContent = (season?.TeamType || 'Team') + ' roster' +
       (isYearLockedRow(season) ? ' (Locked)' : '');
@@ -529,6 +562,7 @@
     const avgDiff = Stats.averageDifferential(rounds, holesByRound);
 
     els.playerDetailName.textContent = player.Name;
+    linkStatus.hidden = true;
     const season = data.years.find(y => y.YearID === selectedYearId);
     const membership = data.playerYears.find(m => m.YearID === selectedYearId && m.PlayerToken === token);
     els.detailTeamLabel.textContent = seasonName(season) + ' team';
@@ -678,6 +712,9 @@
   // Back link's history.back() -> popstate a no-op, so close runs exactly once.
   function closePlayerDetail(fromPopstate) {
     if (!playerViewOpen) return;                     // guards double-trigger
+    roundDraft?.close();
+    roundDraft = null;
+    showCoachDrafts();
     els.dashboard.classList.remove('player-view-open');
     els.editRoundCard.classList.add('hidden');       // ensure edit card never lingers
     playerViewOpen = false;
@@ -1424,6 +1461,17 @@
       .forEach((el) => { el.value = ''; });
   }
 
+  function prepareRoundDraft() {
+    roundDraft?.close();
+    const player = data.players.find(p => p.Token === currentPlayerToken);
+    roundDraft = RoundDraft.attach({
+      form: els.editRoundForm, role: 'coach', secret: player.DraftKey, year: selectedYearId, edit: editingRoundId,
+      controls: { holes: els.editHolesPlayed, course: els.editCourseSelect, tee: els.editTeeSelect,
+        rows: els.editHoleRows, total: els.editRunningTotal, sync: syncEditEntryModeVisibility },
+      onDiscard: () => els.editCancelBtn.click()
+    });
+  }
+
   function openEditRound(roundId) {
     const round = data.rounds.find((r) => r.RoundID === roundId);
     if (!round) return;
@@ -1497,6 +1545,7 @@
 
     els.playerDetail.classList.add('hidden');
     els.editRoundCard.classList.remove('hidden');
+    prepareRoundDraft();
     window.scrollTo(0, 0);
   }
 
@@ -1533,6 +1582,7 @@
 
     els.playerDetail.classList.add('hidden');
     els.editRoundCard.classList.remove('hidden');
+    prepareRoundDraft();
     window.scrollTo(0, 0);
   }
 
@@ -1736,7 +1786,11 @@
   els.editEntryModeSummary.addEventListener('change', syncEditEntryModeVisibility);
   EDIT_SUMMARY_OUTCOME_FIELDS.forEach((el) => el.addEventListener('input', updateEditSummaryHoleCheck));
 
-  els.editCancelBtn.addEventListener('click', () => {
+  els.editCancelBtn.addEventListener('click', async () => {
+    await roundDraft?.leave();
+    roundDraft?.close();
+    roundDraft = null;
+    showCoachDrafts();
     editingRoundId = null;
     els.editRoundCard.classList.add('hidden');
     // Re-show the player detail so cancelling the editor doesn't leave an
@@ -1749,6 +1803,7 @@
 
   els.editRoundForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!roundDraft || els.editSaveBtn.disabled || els.editRoundForm.hidden) return;
     els.editRoundMessage.innerHTML = '';
     const isAdding = editingRoundId == null;
     try {
@@ -1801,9 +1856,9 @@
           // session is included so this still works when the target season
           // is locked -- submitRound_ lets a valid admin session through
           // regardless of lock state, same as updateRound/deleteRound.
-          await Api.post(Object.assign({ action: 'submitRound', token: currentPlayerToken, session }, payload));
+          await roundDraft.submit({ action: 'submitRound', token: currentPlayerToken, session, ...payload });
         } else {
-          await Api.post(Object.assign({ action: 'updateRound', session, roundId: editingRoundId }, payload));
+          await roundDraft.submit({ action: 'updateRound', session, roundId: editingRoundId, ...payload });
         }
       });
 
@@ -1813,6 +1868,7 @@
       if (currentPlayerToken) showPlayerDetail(currentPlayerToken);
     } catch (err) {
       els.editRoundMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+      els.editRoundMessage.scrollIntoView?.({block:'center'});
     }
   });
 
@@ -1821,6 +1877,35 @@
     navigator.clipboard?.writeText(input.value).catch(() => document.execCommand('copy'));
   }
   els.copyDetailLinkBtn.addEventListener('click', () => copyToClipboard(els.playerDetailLink));
+  replaceLink.onclick = async () => {
+    const token = currentPlayerToken;
+    const player = data.players.find(p => p.Token === token);
+    if (!player || !confirm(`Replace the private link for ${player.Name}? The old link will stop working immediately. The player will lose access to drafts saved with it. Saved scores and team history will stay intact.`)) return;
+    linkStatus.hidden = true;
+    els.copyDetailLinkBtn.disabled = true;
+    try {
+      await UI.withBusy(replaceLink, 'Replacing…', async () => {
+        const result = await Api.post({action:'replacePlayerLink', session, token});
+        if (currentPlayerToken === token) {
+          currentPlayerToken = result.token;
+          els.playerDetailLink.value = playerLink(result.token);
+        }
+        await loadData();
+        renderTeamTiles();
+        renderRoster();
+        if (currentPlayerToken === result.token && playerViewOpen) {
+          showPlayerDetail(result.token);
+          linkStatus.textContent = 'Old link revoked. Copy the new link and share it privately with the player.';
+          linkStatus.hidden = false;
+        }
+      });
+    } catch (err) {
+      linkStatus.textContent = err.message + ' Refresh the roster to check the current link before sharing it.';
+      linkStatus.hidden = false;
+    } finally {
+      els.copyDetailLinkBtn.disabled = false;
+    }
+  };
 
   window.addEventListener('popstate', onPopState);
 

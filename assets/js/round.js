@@ -53,6 +53,7 @@
   // RoundID of the round currently loaded into the form for editing, or
   // null when the form is entering a new round.
   let editingRoundId = null;
+  let draft;
   const params = new URLSearchParams(location.search);
   const selectedSeasonId = params.get('season');
   const editId = params.get('edit');
@@ -283,6 +284,12 @@
         renderHoleRows();
         syncEntryModeVisibility();
       }
+      draft = RoundDraft.attach({
+        form: els.form, role: 'player', secret: playerData.draftKey, year: selectedSeasonId, edit: editId,
+        controls: { holes: els.holesPlayed, course: els.courseSelect, tee: els.teeSelect,
+          rows: els.holeRows, total: els.runningTotal, sync: syncEntryModeVisibility },
+        onDiscard: () => location.reload()
+      });
       els.content.classList.remove('hidden');
     } catch (err) {
       els.loadError.textContent = err.message;
@@ -301,7 +308,14 @@
     syncEntryModeVisibility();
   });
   els.teeSelect.addEventListener('change', syncTeeOtherVisibility);
-  els.cancelEditBtn.addEventListener('click', () => location.replace(back.href));
+  async function leave(e) {
+    e.preventDefault();
+    await draft?.leave();
+    location.replace(back.href);
+  }
+  els.cancelEditBtn.addEventListener('click', leave);
+  document.getElementById('backToPlayer').addEventListener('click', leave);
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   els.holeRows.addEventListener('input', (e) => {
     if (e.target.classList.contains('score')) HoleTable.updateRunningTotal(els.holeRows, els.runningTotal);
   });
@@ -311,6 +325,7 @@
 
   els.form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!draft || els.submitBtn.disabled || els.form.hidden) return;
     els.formMessage.innerHTML = '';
     const wasEditing = !!editingRoundId;
     let savedId;
@@ -364,7 +379,7 @@
           payload.holes = holes;
         }
 
-        savedId = (await Api.post(payload)).roundId;
+        savedId = (await draft.submit(payload)).roundId;
       });
 
       els.submitBtn.disabled = true;
@@ -372,6 +387,7 @@
       location.replace(back.href);
     } catch (err) {
       els.formMessage.innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+      els.formMessage.scrollIntoView?.({block:'center'});
     }
   });
 

@@ -113,6 +113,24 @@
     return period + ' · ' + focus.label + ' ' + result + '. ' + drills[focus.key];
   }
 
+  async function showDrafts(year) {
+    const root = byId('playerDrafts');
+    root.hidden = true;
+    root.replaceChildren();
+    const drafts = await RoundDraft.find('player', playerData.draftKey);
+    if (year !== selectedSeasonId || isSelectedSeasonLocked()) return;
+    for (const [season, edit] of drafts) {
+      if (season !== year) continue;
+      const round = edit && playerData.rounds.find(r => r.RoundID === edit && r.Year === year);
+      if (edit && !round) continue;
+      const link = document.createElement('a');
+      link.href = roundUrl(edit);
+      link.textContent = edit ? 'Resume edit · ' + round.Date + ' · ' + round.Course : 'Resume round draft';
+      root.append(link);
+      root.hidden = false;
+    }
+  }
+
   function renderSeason() {
     const season = selectedSeason();
     byId('playerTeamType').textContent = season?.teamType || '';
@@ -120,6 +138,7 @@
     const holes = Stats.groupBy(playerData.holeScores, 'RoundID');
     const stats = GolfPerformance.values(rounds, holes, true);
     const locked = !season || season.isLocked;
+    showDrafts(selectedSeasonId);
     const enter = byId('enterRound');
     enter.hidden = locked;
     if (!locked) enter.href = roundUrl();

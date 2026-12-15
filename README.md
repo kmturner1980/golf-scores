@@ -52,8 +52,36 @@ The legacy `apps-script/` directory is retained for migration reference.
    password from step 2.
 2. Use **Add Player** for each golfer — it generates their personal link.
    Copy it and send it to them (text, email, whatever's easiest).
-3. Players open their link, bookmark it, and use it all season to enter
-   rounds. The same link always works — no login needed.
+3. Players open their link, bookmark it, and use it across seasons until a coach replaces it.
+
+### Recover an unfinished round
+
+Player and coach forms save an encrypted draft in the current browser as
+fields change. Wait for **Draft saved on this device** before leaving. Reopen
+the same season and choose the draft on the dashboard, or reopen the same
+round form and select **Resume draft**. **Discard draft** removes only that
+local copy. Successful submissions clear it automatically.
+
+If a save fails, retry the same draft. Each new draft carries a unique
+submission ID. Supabase returns the original round for an identical retry.
+If the first save succeeded and the draft has since changed, check the saved
+round and edit it instead. Starting a fresh draft creates a separate round.
+
+Drafts require browser storage and Web Crypto. They cannot be recovered on
+another device, after clearing site data, or after a private browsing session
+ends. An internet connection is required to open the form and submit scores.
+
+### Replace a lost link
+
+Open the player's details on the coach dashboard. On mobile, open **Player
+settings**. Choose **Replace link**, confirm the player's name, then use
+**Copy Link** and send the replacement privately. If the connection drops,
+reload the roster and copy the current link before attempting another replacement.
+
+Replacement invalidates the old link for future requests. It cannot erase
+information that was already displayed or copied. The player's old drafts
+cannot be resumed with the replacement. Coach drafts, memberships, round
+history, and personal records are preserved.
 
 ## Branding
 

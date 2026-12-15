@@ -1,0 +1,19 @@
+.draft-tools:not([hidden]), .draft-list:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: .75rem 0 1rem;
+  padding: .7rem .85rem;
+  background: var(--sheet);
+  border-left: 3px solid var(--gold);
+}
+.draft-tools span, #linkStatus { font-size: .9rem; overflow-wrap: anywhere; }
+.draft-tools span { margin-right: auto; }
+.draft-tools button, .draft-list button { min-height: 42px; }
+.draft-list a { padding-block: .45rem; font-weight: 600; }
+#linkStatus { color: var(--accent-text); }
+@media (max-width: 600px) {
+  #playerSettings #playerDetailLink { flex-basis: 100%; }
+  #copyDetailLinkBtn, #replaceLink { flex: 1; }
+}

@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/player.css?v=1">
+<link rel="stylesheet" href="assets/css/drafts.css">
 </head>
 <body>
 <header class="app-header">
@@ -25,7 +26,12 @@
     <p id="roundContext" class="muted"></p>
       <h2 id="formHeading">Enter a Round</h2>
       <div id="formMessage"></div>
-      <form id="roundForm">
+      <div class="draft-tools" hidden>
+        <span role="status"></span>
+        <button type="button" class="resume-draft">Resume draft</button>
+        <button type="button" class="discard-draft secondary">Discard draft</button>
+      </div>
+      <form id="roundForm" autocomplete="off">
         <div class="field-row">
           <div class="field">
             <label for="date">Date</label>
@@ -177,7 +183,7 @@
         </div>
 
         <button type="submit" id="submitBtn">Submit Round</button>
-        <button type="button" id="cancelEditBtn" class="secondary">Cancel</button>
+        <button type="button" id="cancelEditBtn" class="secondary">Back to stats</button>
       </form>
   </div>
 </main>
@@ -187,6 +193,7 @@
 <script src="assets/js/courses.js"></script>
 <script src="assets/js/holeTable.js"></script>
 <script src="assets/js/ui.js"></script>
-<script src="assets/js/round.js?v=years1"></script>
+<script src="assets/js/drafts.js?v=1"></script>
+<script src="assets/js/round.js?v=drafts1"></script>
 </body>
 </html>

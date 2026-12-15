@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="assets/css/performance.css?v=merged1">
 <link rel="stylesheet" href="assets/css/records.css">
 <link rel="stylesheet" href="assets/css/coach.css?v=season1">
+<link rel="stylesheet" href="assets/css/drafts.css">
 </head>
 <body>
 <header class="app-header">
@@ -55,6 +56,7 @@
         <button type="button" id="manageTeamsBtn">Assign teams</button>
       </div>
       <div id="yearMessage"></div>
+      <div id="coachDrafts" class="draft-list" hidden></div>
       <div class="roster-toolbar">
       <button type="button" id="toggleRosterTools" class="secondary" aria-expanded="false" aria-controls="rosterTools">Filters &amp; sorting</button>
       <div class="roster-tools" id="rosterTools">
@@ -243,7 +245,9 @@
           <div class="link-box" style="margin-bottom:0.75rem">
             <input type="text" id="playerDetailLink" aria-label="Player link" readonly>
             <button type="button" id="copyDetailLinkBtn" class="secondary">Copy Link</button>
+            <button type="button" id="replaceLink" class="secondary">Replace link</button>
           </div>
+          <p id="linkStatus" role="status" hidden></p>
           <div class="link-box" style="margin-bottom:0.75rem">
             <span id="playerDetailSexPill" class="pill"></span>
             <select id="playerDetailSexSelect" class="hidden" style="width:auto"></select>
@@ -281,7 +285,12 @@
     <div id="editRoundCard" class="card hidden">
       <h2 id="editRoundHeading">Edit Round</h2>
       <div id="editRoundMessage"></div>
-      <form id="editRoundForm">
+      <div class="draft-tools" hidden>
+        <span role="status"></span>
+        <button type="button" class="resume-draft">Resume draft</button>
+        <button type="button" class="discard-draft secondary">Discard draft</button>
+      </div>
+      <form id="editRoundForm" autocomplete="off">
         <div class="field-row">
           <div class="field">
             <label for="editDate">Date</label>
@@ -450,6 +459,7 @@
 <script src="assets/js/ui.js"></script>
 <script src="assets/js/admin-logic.js?v=years1"></script>
 <script src="assets/js/records.js?v=coach1"></script>
-<script src="assets/js/admin.js?v=years1"></script>
+<script src="assets/js/drafts.js?v=1"></script>
+<script src="assets/js/admin.js?v=drafts1"></script>
 </body>
 </html>
