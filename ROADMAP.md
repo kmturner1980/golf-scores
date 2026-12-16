@@ -1,6 +1,6 @@
 # Ambrose Golf feature roadmap
 
-Last reviewed December 15, 2026
+Last reviewed December 16, 2026
 
 Help players decide what to practice next. Help coaches plan practice, select a lineup, and recognize improvement across the roster.
 
@@ -49,7 +49,7 @@ Give each player one skill to work on and a way to see whether practice is payin
 | Course and hole history | Prepare for a return visit by finding difficult holes, common miss directions, and penalty patterns. Show sample sizes and use hole-by-hole rounds only. |
 | Practice log | Record a drill, attempts, and results, then compare practice with the same skill on the course. |
 | Season review | Give each player a printable summary of progress, personal bests, milestones, and one offseason priority. |
-| Team recognition | Help coaches find most-improved players and first-time milestones. Agree on minimum participation and comparison periods before ranking anyone. |
+| Team recognition | Help coaches recognize first-time milestones alongside the season leaderboard. |
 | Year-to-year development | Follow a player from Junior High into High School while keeping each season's roster and team records separate. |
 
 ## Reliability and privacy
@@ -59,6 +59,7 @@ Give each player one skill to work on and a way to see whether practice is payin
 
 ## Shipped
 
+- [x] Public team leaderboard with scoring, skill and improvement rankings, separate boys and girls groups at each school level, and combined Varsity and JV standings.
 - [x] Encrypted drafts for players and coaches, with same-browser recovery, safe retries, and automatic cleanup on save or discard.
 - [x] Coach-controlled replacement of lost player links, preserving saved scores, memberships, and records.
 - [x] Supabase storage, private player links, and historical rounds carried over from Google Sheets.

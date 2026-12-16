@@ -296,7 +296,7 @@ input, select {
   gap: 0.75rem;
 }
 
-button {
+button, .leaderboard-link {
   background: var(--navy);
   color: #ededed;
   border: none;
@@ -310,7 +310,8 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) { background: var(--navy-hover); }
+.leaderboard-link { display: inline-block; text-decoration: none; }
+button:hover:not(:disabled), .leaderboard-link:hover { background: var(--navy-hover); }
 
 button.secondary {
   background: var(--control-bg);

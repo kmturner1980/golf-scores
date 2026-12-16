@@ -2,14 +2,37 @@
 
 See the [feature roadmap](ROADMAP.md) for proposed improvements, priorities, and open coaching decisions.
 
-A score and stats tracker for a high school golf team. Each golfer gets a
+A score and stats tracker for high school and junior high golf teams. Each golfer gets a
 private link to enter their own round scores; the coach gets an admin
 dashboard showing the whole roster's rounds and stats.
+
+## Public leaderboard
+
+The home page links to [Team Leaderboard](leaderboard.html). Anyone can view
+results without signing in. Boys and girls compete separately within each
+school level and year. Varsity, JV and unassigned members of the selected
+roster compete together. Each school level opens its own default year.
+
+Players on the roster with a matching boys or girls designation participate
+automatically. The public API returns first names, last initials, round counts
+and qualifying statistics for the top five places in each category, including
+ties. A category requires three eligible players. Across categories, more
+than five players may appear. No private links, full roster records, notes,
+individual scorecards or round IDs are returned. Review this visibility before
+deploying the leaderboard migration.
+
+Scoring average needs 54 holes. Tournament scores and holes count double
+in scoring averages, once toward eligibility. Low nine and low 18 are separate.
+Fairways require 30 recorded chances, greens and putting require 54 tracked
+holes, and birdies use recorded totals. Improvement is a positive drop in
+scoring average per 18 between the previous five rounds and the latest five.
+Rankings use the displayed precision and recalculate on every page load.
 
 ## Supabase setup
 
 GitHub Pages serves the static site. Supabase PostgreSQL stores team data in the
-private `golf` schema. The browser calls `public.golf_api` over HTTPS. Players
+private `golf` schema. The browser calls `public.golf_api` over HTTPS for
+private data and `public.golf_leaderboard` for public standings. Players
 authenticate with their private link, and coach sessions last six hours.
 Anyone with a player code can read and edit that player's open-season scores.
 Keep the links private. There is no application-level rate limiter.
@@ -359,6 +382,9 @@ Run the existing tests with `node --test assets/js/*.test.js`. For the backend,
 install `@electric-sql/pglite@0.6.3` in a temporary directory and set
 `NODE_PATH` to its node_modules folder. Run `node scripts/test-api.cjs` from
 the repo root. It creates a disposable in-memory PostgreSQL database.
+Run `node scripts/test-leaderboard.cjs` with the same setup to check public
+rankings and permissions. For the interface checks, install `jsdom@31.3.0`
+in the temporary directory and run `node scripts/test-leaderboard-ui.cjs`.
 
 `.claude/launch.json` runs `.claude/dev-server.py`, a static file server
 with caching disabled (so edits show up on refresh instead of serving a
