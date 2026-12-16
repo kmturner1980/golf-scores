@@ -27,6 +27,7 @@
     menuToggle: document.getElementById('menuToggle'),
     menuPanel: document.getElementById('menuPanel'),
     menuDashboard: document.getElementById('menuDashboard'),
+    menuLeaderboard: document.getElementById('menuLeaderboard'),
     menuYearMgmt: document.getElementById('menuYearMgmt'),
     menuLogout: document.getElementById('menuLogout'),
     // Year Management full-screen view (Tasks 5.x). #editYear / #yearWalk are
@@ -2059,6 +2060,10 @@
     // safe -- at most one does anything, and neither touches history when closed.
     closeYearMgmt(false);
     closePlayerDetail(false);
+  });
+  els.menuLeaderboard.addEventListener('click', () => {
+    closeMenu();
+    els.menuToggle.focus();
   });
   els.menuYearMgmt.addEventListener('click', () => {
     closeMenu();

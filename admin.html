@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="assets/css/styles.css?v=merged1">
 <link rel="stylesheet" href="assets/css/performance.css?v=merged1">
 <link rel="stylesheet" href="assets/css/records.css">
-<link rel="stylesheet" href="assets/css/coach.css?v=season1">
+<link rel="stylesheet" href="assets/css/coach.css?v=leaderboard1">
 <link rel="stylesheet" href="assets/css/drafts.css">
 </head>
 <body>
@@ -27,6 +27,13 @@
   </button>
   <nav id="menuPanel" class="menu-panel hidden" role="menu" aria-hidden="true" aria-labelledby="menuToggle">
     <button type="button" id="menuDashboard" class="menu-item" role="menuitem">Dashboard</button>
+    <a id="menuLeaderboard" class="menu-item" role="menuitem" href="leaderboard.html"
+       target="_blank" rel="noopener noreferrer" aria-label="Team Leaderboard (opens in a new tab)">
+      Team Leaderboard
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M4 12 12 4M4 4h8v8"/>
+      </svg>
+    </a>
     <button type="button" id="menuYearMgmt" class="menu-item" role="menuitem">Year Management</button>
     <button type="button" id="menuLogout" class="menu-item hidden" role="menuitem">Log Out</button>
   </nav>
@@ -460,6 +467,6 @@
 <script src="assets/js/admin-logic.js?v=years1"></script>
 <script src="assets/js/records.js?v=coach1"></script>
 <script src="assets/js/drafts.js?v=1"></script>
-<script src="assets/js/admin.js?v=drafts1"></script>
+<script src="assets/js/admin.js?v=leaderboard1"></script>
 </body>
 </html>

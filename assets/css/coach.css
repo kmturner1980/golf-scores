@@ -20,6 +20,7 @@ header.app-header .brand-logo { height: 39px; filter: brightness(0) invert(1); }
 .coach-label { border-left: 1px solid #ffffff60; padding-left: 1rem; color: #d7e1ed; font-size: .9rem; }
 .menu-toggle { margin-left: auto; }
 .menu-panel { left: auto; right: max(var(--gutter), (100% - 1140px) / 2); }
+a.menu-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; text-decoration: none; }
 main { max-width: calc(1140px + 2 * var(--gutter)); padding: 2rem var(--gutter) 4rem; }
 #dashboard > .card { border: 0; padding: 0; margin: 0; }
 #dashboard > .season-totals, #dashboard > #recentBests {
