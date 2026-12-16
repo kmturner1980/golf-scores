@@ -93,7 +93,14 @@ async function run() {
   await assign({...pick,yearId:second.yearId,tokens:[token],team:'Varsity'});
   assert.equal((await roster()).find(m => m.YearID === second.yearId).Team,'Varsity');
   assert.ok((await roster()).filter(m => m.YearID === yearId).every(m => m.Team === 'JV'));
+  const playerSeasons = (await history()).seasons;
+  assert.equal(playerSeasons.length, 2);
+  assert.equal(playerSeasons.find(s => s.yearId === yearId).team, 'JV');
+  assert.equal(playerSeasons.find(s => s.yearId === second.yearId).team, 'Varsity');
+  assert.ok((await call('getPlayer',{token:other})).seasons.every(s => s.team !== 'Varsity'));
   await assign({...pick,team:null});
+  assert.equal((await history()).seasons.find(s => s.yearId === yearId).team, null);
+  assert.equal((await history()).seasons.find(s => s.yearId === second.yearId).team, 'Varsity');
   assert.ok((await roster()).filter(m => m.YearID === yearId).every(m => m.Team === null));
   assert.equal((await history()).rounds[0].RoundID,roundId);
   await call('updatePlayerRound',{...round,roundId,yearId:second.yearId});

@@ -549,6 +549,12 @@
     playerOptions.setAttribute('aria-expanded', String(!open));
   };
 
+  function renderCoaching(rounds, holesByRound, team, agg = Stats.aggregateRounds(rounds, holesByRound)) {
+    GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound, false, team);
+    const advice = GolfPerformance.coachingAdvice(agg, GolfPerformance.values(rounds, holesByRound), team);
+    els.coachingAdvice.innerHTML = advice.map((a) => `<li><strong>${escapeHtml(a.area)}:</strong> ${escapeHtml(a.tip)}</li>`).join('');
+  }
+
   function showPlayerDetail(token) {
     const player = data.players.find((p) => p.Token === token);
     if (!player) return;
@@ -571,7 +577,7 @@
     els.detailTeam.disabled = !membership;
     els.saveTeamBtn.disabled = true;
     els.detailTeamMessage.textContent = '';
-    GolfPerformance.trends(document.getElementById('playerTrends'), rounds, holesByRound);
+    renderCoaching(rounds, holesByRound, membership?.Team, agg);
     GolfRecords.render(document.getElementById('personalBests'),
       data.rounds.filter(r => r.PlayerToken === token), selectedYearId, holesByRound);
     els.playerDetailLink.value = playerLink(player.Token);
@@ -581,9 +587,6 @@
     els.editSexBtn.classList.remove('hidden');
     els.saveSexBtn.classList.add('hidden');
     els.cancelSexBtn.classList.add('hidden');
-
-    const advice = Stats.generateAdvice(agg);
-    els.coachingAdvice.innerHTML = advice.map((a) => `<li><strong>${escapeHtml(a.area)}:</strong> ${escapeHtml(a.tip)}</li>`).join('');
 
     statTiles(els.playerDetailTiles, [
       ['Rounds', rounds.length],
@@ -1724,6 +1727,10 @@
     try {
       await UI.withBusy(els.saveTeamBtn, 'Saving…', () => assignTeam(yearId, [token], team));
       if (token === currentPlayerToken && yearId === selectedYearId) {
+        if (playerViewOpen) {
+          const rounds = yearRounds().filter(r => r.PlayerToken === token);
+          renderCoaching(rounds, Stats.groupBy(data.holeScores, 'RoundID'), team);
+        }
         els.saveTeamBtn.disabled = true;
         els.detailTeamMessage.textContent = 'Team saved.';
       }

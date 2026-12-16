@@ -92,7 +92,7 @@
       `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
   }
 
-  function practice(rounds, holes) {
+  function practice(rounds, holes, team) {
     if (!rounds.length) return 'Log a round to start tracking your game.';
     const recent = GolfPerformance.windowRounds(rounds, 5);
     const stats = GolfPerformance.values(recent, holes);
@@ -104,13 +104,14 @@
     };
     const skills = GolfPerformance.metrics.filter(m => drills[m.key] && stats[m.key] != null);
     const focus = ['focus', 'developing'].map(level =>
-      skills.find(m => GolfPerformance.band(m, stats[m.key]) === level)).find(Boolean);
+      skills.find(m => GolfPerformance.band(m, stats[m.key], team) === level)).find(Boolean);
     if (!skills.length) return 'Track fairways, greens, putts or penalties next round for a practice suggestion.';
-    if (!focus) return 'Your recorded skills meet the team targets. Try playing nine holes with a different club off the tee and compare your fairways hit.';
+    if (!focus) return `Your recorded skills meet the ${team || 'team'} targets. Try playing nine holes with a different club off the tee and compare your fairways hit.`;
     const value = stats[focus.key];
     const result = focus.percent ? Stats.fmtPct(value) : Stats.fmtAvg(value);
     const period = recent.length === 1 ? 'Last round' : 'Last ' + recent.length + ' rounds';
-    return period + ' · ' + focus.label + ' ' + result + '. ' + drills[focus.key];
+    return period + ' · ' + focus.label + ' ' + result + '. ' +
+      GolfPerformance.strengthTarget(focus, team) + '. ' + drills[focus.key];
   }
 
   async function showDrafts(year) {
@@ -133,7 +134,7 @@
 
   function renderSeason() {
     const season = selectedSeason();
-    byId('playerTeamType').textContent = season?.teamType || '';
+    byId('playerTeamType').textContent = [season?.teamType, season?.team].filter(Boolean).join(' · ');
     const rounds = playerData.rounds.filter(r => r.Year === selectedSeasonId);
     const holes = Stats.groupBy(playerData.holeScores, 'RoundID');
     const stats = GolfPerformance.values(rounds, holes, true);
@@ -159,8 +160,8 @@
       ['SG: Off the tee /18', Stats.fmtDiff(stats.sgOtt)], ['Birdies+', stats.birdies],
       ['Doubles', stats.doubles], ['Worse than double', stats.worse]
     ]);
-    byId('practice').textContent = practice(rounds, holes);
-    GolfPerformance.trends(byId('playerTrends'), rounds, holes, true);
+    byId('practice').textContent = practice(rounds, holes, season?.team);
+    GolfPerformance.trends(byId('playerTrends'), rounds, holes, true, season?.team);
     GolfRecords.render(byId('personalBests'), playerData.rounds, selectedSeasonId, holes);
     renderRecentRounds(rounds, playerData.holeScores);
   }

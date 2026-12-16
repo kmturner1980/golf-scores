@@ -255,6 +255,7 @@
         const members = players.filter(p => (sex ? p.Sex === sex : !['Boy', 'Girl'].includes(p.Sex))
           && (p.Team || null) === team);
         if (members.length) groups.push({
+          team,
           title: supportsTeams ? title + ' · ' + (team || 'Unassigned') : title,
           players: members
         });

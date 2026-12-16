@@ -342,21 +342,31 @@ twice. A gap means the metric was unavailable for that round.
 
 The coach heatmap uses the selected season's roster and takes the last N
 rounds separately for each player. The team row pools those rounds. Select
-**How are the colors set?** to see the cutoffs. Fairways, GIR, putts and
-penalties follow the coaching advice thresholds. Score /18 shows the numeric
-average without a coaching rating. The heatmap and charts use the data already
-loaded by the page and require no Supabase changes.
+**How stats are calculated** to see both sets of targets. The selected season's
+roster assignment determines which targets apply. Unassigned players use JV
+targets. School level and sex do not change these ratings.
+
+| Skill | Varsity strength | Varsity practice focus | JV strength | JV practice focus |
+| --- | --- | --- | --- | --- |
+| Fairways | ≥ 65% | < 50% | ≥ 55% | < 40% |
+| Greens in regulation | ≥ 50% | < 35% | ≥ 40% | < 25% |
+| Putts per 18 | < 31 | ≥ 34 | < 33 | ≥ 36 |
+| Penalty strokes per 18 | < 1 | ≥ 2 | < 1.8 | ≥ 3.6 |
+
+Values between the two cutoffs are Developing. Ratings use unrounded values.
+Player practice suggestions use the latest five rounds and prioritize skills
+in Practice focus over Developing. Scores stay unrated. Actual changes from
+one period to another, personal records and public rankings are independent
+of team targets.
 
 ## Coaching Focus (automated advice)
 
-Each player's detail view includes a "Coaching Focus" list — rule-of-thumb
-callouts generated from their stats (putting average, fairway %, GIR %,
-rate of double-bogeys-or-worse, penalty strokes per hole) meant for a coach
-to relay in person, not shown to the player directly. The thresholds
-(`Stats.generateAdvice` in `assets/js/stats.js`) are reasonable defaults for
-high school golf, not a scientific standard — adjust them if they don't
-match how your team coaches. It needs at least 9 holes logged before
-offering advice, and says so explicitly if a player is below that.
+Each player's detail view includes coaching suggestions after nine logged
+holes. Putting needs nine tracked holes and driving needs nine fairway
+opportunities. Course management advice starts when double bogey or worse
+occurs on 10% of holes for Varsity or 15% for JV, with higher priority at
+20% and 25% respectively. The shared cutoffs and coaching suggestions live
+in [performance.js](assets/js/performance.js).
 
 ## Admin capabilities
 
@@ -384,7 +394,8 @@ install `@electric-sql/pglite@0.6.3` in a temporary directory and set
 the repo root. It creates a disposable in-memory PostgreSQL database.
 Run `node scripts/test-leaderboard.cjs` with the same setup to check public
 rankings and permissions. For the interface checks, install `jsdom@31.3.0`
-in the temporary directory and run `node scripts/test-leaderboard-ui.cjs`.
+in the temporary directory and run `node scripts/test-leaderboard-ui.cjs`
+and `node scripts/test-team-targets.cjs`.
 
 `.claude/launch.json` runs `.claude/dev-server.py`, a static file server
 with caching disabled (so edits show up on refresh instead of serving a

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
-const { values, windowRounds, metrics, band, heatRows, progress } = vm.runInNewContext(
+const { values, windowRounds, metrics, band, heatRows, progress, coachingAdvice } = vm.runInNewContext(
   [load('stats'), load('courses'), load('performance'), 'GolfPerformance'].join('\n')
 );
 const front = {
@@ -108,4 +108,41 @@ test('coaching bands reward higher accuracy and lower stroke counts', () => {
     assert.equal(band(metric, metric.weak), metric.percent ? 'developing' : 'focus');
     assert.equal(band(metric, 0), metric.percent ? 'focus' : 'strong');
   }
+});
+
+test('Varsity raises both cutoffs for each skill while JV and unassigned use the original targets', () => {
+  const cases = [
+    // skill, JV strength, JV developing, Varsity strength cutoff, Varsity focus cutoff
+    ['fairways', 0.60, 0.45, 0.65, 0.50],
+    ['gir', 0.45, 0.30, 0.50, 0.35],
+    ['putts', 32, 35, 31, 34],
+    ['penalties', 1.5, 2.5, 1, 2]
+  ];
+  for (const [key, good, middle, strength, focus] of cases) {
+    const metric = metrics.find(m => m.key === key);
+    for (const team of ['JV', null, undefined]) {
+      assert.equal(band(metric, good, team), 'strong');
+      assert.equal(band(metric, middle, team), 'developing');
+    }
+    assert.equal(band(metric, good, 'Varsity'), 'developing');
+    assert.equal(band(metric, middle, 'Varsity'), 'focus');
+    assert.equal(band(metric, strength, 'Varsity'), metric.percent ? 'strong' : 'developing');
+    assert.equal(band(metric, focus, 'Varsity'), metric.percent ? 'developing' : 'focus');
+    assert.equal(band(metric, null, 'Varsity'), 'missing');
+  }
+  assert.equal(band(metrics[0], 90, 'Varsity'), null);
+});
+
+test('coach advice uses the same season cutoffs, ignores missing data and prioritizes practice focus', () => {
+  const agg = {holesPlayed: 18, doubles: 0, worse: 0, fairwaysAttempted: 10, puttsCounted: 18};
+  const stats = {fairways: 0.60, gir: 0.30, putts: 32, penalties: null};
+  const varsity = coachingAdvice(agg, stats, 'Varsity');
+  assert.equal(varsity.length, 3);
+  assert.equal(varsity[0].severity, 'high');
+  assert.match(varsity[0].tip, /Practice focus.*Varsity.*50%/);
+  assert.match(varsity[1].tip, /Developing.*Varsity.*65%/);
+  const jv = coachingAdvice(agg, stats, 'JV');
+  assert.equal(jv.length, 1);
+  assert.equal(jv[0].severity, 'medium');
+  assert.match(jv[0].tip, /Developing.*JV.*40%/);
 });

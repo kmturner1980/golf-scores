@@ -1,13 +1,17 @@
 ﻿// Season-scoped views shared by the coach dashboard and private player page.
 const GolfPerformance = (() => {
-  // Cutoffs are in display order (strength, then practice priority).
+  // JV and unassigned players use the original targets. Only the selected
+  // season's Varsity assignment raises the cutoffs, never the school level.
   const metrics = [
     { key: 'score', label: 'Score /18' },
-    { key: 'fairways', label: 'Fairways', good: 0.55, weak: 0.40, percent: true },
-    { key: 'gir', label: 'GIR', good: 0.40, weak: 0.25, percent: true },
-    { key: 'putts', label: 'Putts /18', good: 33, weak: 36 },
-    { key: 'penalties', label: 'Penalties /18', good: 1.8, weak: 3.6 }
+    { key: 'fairways', label: 'Fairways', percent: true, good: 0.55, weak: 0.40, varsity: { good: 0.65, weak: 0.50 } },
+    { key: 'gir', label: 'GIR', percent: true, good: 0.40, weak: 0.25, varsity: { good: 0.50, weak: 0.35 } },
+    { key: 'putts', label: 'Putts /18', good: 33, weak: 36, varsity: { good: 31, weak: 34 } },
+    { key: 'penalties', label: 'Penalties /18', good: 1.8, weak: 3.6, varsity: { good: 1, weak: 2 } }
   ];
+  const skills = metrics.filter(m => m.good != null);
+  const targets = (metric, team) => team === 'Varsity' && metric.varsity ? metric.varsity : metric;
+  const levelNames = { strong: 'Strength', developing: 'Developing', focus: 'Practice focus', missing: 'No data' };
   const present = v => v !== '' && v != null && Number.isFinite(Number(v));
   const format = (metric, value) => metric.percent ? Stats.fmtPct(value) : Stats.fmtAvg(value);
   const date = r => new Date(r.Date.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -66,11 +70,55 @@ const GolfPerformance = (() => {
     };
   }
 
-  function band(metric, value) {
+  function band(metric, value, team) {
     if (value == null) return 'missing';
-    if (metric.good == null) return null;
+    const { good, weak } = targets(metric, team);
+    if (good == null) return null;
     const meets = cutoff => metric.percent ? value >= cutoff : value < cutoff;
-    return meets(metric.good) ? 'strong' : meets(metric.weak) ? 'developing' : 'focus';
+    return meets(good) ? 'strong' : meets(weak) ? 'developing' : 'focus';
+  }
+
+  function strengthTarget(metric, team) {
+    const { good } = targets(metric, team);
+    const name = team === 'Varsity' || team === 'JV' ? team : 'team';
+    const unit = metric.key === 'putts' ? 'putts' : good === 1 ? 'penalty stroke' : 'penalty strokes';
+    const goal = metric.percent ? 'at least ' + Stats.fmtPct(good) : `under ${good} ${unit} per 18`;
+    return `The ${name} target is ${goal}`;
+  }
+
+  // Advice and roster ratings use the same recorded opportunities and cutoffs.
+  function coachingAdvice(agg, stats, team) {
+    if (agg.holesPlayed < 9) {
+      return [{ area: 'Sample size', tip: 'Log at least nine holes for coaching suggestions.', severity: 'info' }];
+    }
+    const notes = [];
+    const tips = {
+      putts: ['Putting', 'Practice lag putts from 20–30 feet and finishes from 3–5 feet.', 'Work on pace and short putts.'],
+      gir: ['Approach shots', 'Work on iron distance control and aim for the center of the green.', 'Practice approaches from common yardages.'],
+      fairways: ['Driving accuracy', 'Compare a driver and a shorter club on a narrow target.', 'Work on repeating the same tee shot.'],
+      penalties: ['Hazard avoidance', 'Choose safer targets near water and out of bounds.', 'Plan a safe miss before each tee shot.']
+    };
+    for (const metric of skills) {
+      const value = stats[metric.key];
+      const level = band(metric, value, team);
+      if (level !== 'focus' && level !== 'developing') continue;
+      if (metric.key === 'putts' && agg.puttsCounted < 9) continue;
+      if (metric.key === 'fairways' && agg.fairwaysAttempted < 9) continue;
+      const [area, urgent, developing] = tips[metric.key];
+      const high = level === 'focus';
+      notes.push({ area, severity: high ? 'high' : 'medium',
+        tip: `${levelNames[level]} · ${metric.label} ${format(metric, value)}. ${strengthTarget(metric, team)}. ${high ? urgent : developing}` });
+    }
+    const bigNumbers = (agg.doubles + agg.worse) / agg.holesPlayed;
+    const [watch, priority] = team === 'Varsity' ? [0.10, 0.20] : [0.15, 0.25];
+    if (bigNumbers >= watch) {
+      notes.push({ area: 'Course management', severity: bigNumbers >= priority ? 'high' : 'medium',
+        tip: `Double bogey or worse on ${Stats.fmtPct(bigNumbers)} of holes. Practice taking a safe recovery shot from trouble.` });
+    }
+    if (!notes.length) {
+      return [{ area: 'Overall', tip: 'No practice priority stands out in the recorded stats.', severity: 'info' }];
+    }
+    return notes.sort((a, b) => Number(b.severity === 'high') - Number(a.severity === 'high'));
   }
 
   function progress(metric, rounds, byRound) {
@@ -89,7 +137,7 @@ const GolfPerformance = (() => {
     return change + ' over the last ' + size + ' rounds compared with the previous ' + size + '.';
   }
 
-  function trends(root, rounds, byRound, showProgress = false) {
+  function trends(root, rounds, byRound, showProgress = false, team) {
     const metricIndex = root.querySelector('.trend-metric')?.selectedIndex || 0;
     const period = root.querySelector('.round-window')?.value || '0';
     root.innerHTML = `<div class="performance-head">
@@ -142,6 +190,12 @@ const GolfPerformance = (() => {
           <button type="button" class="secondary" aria-label="Next round">›</button>
         </div>
         <div class="muted trend-note">Dashed line shows the average. ${metric.percent ? 'Higher' : 'Lower'} is better. ${metric.key === 'score' ? 'Tournament rounds count twice in the average.' : ''}${recorded.length < series.length ? ' Gaps mean no data.' : ''}</div>`;
+      if (metric.good != null) {
+        const target = document.createElement('p');
+        target.className = 'trend-change';
+        target.textContent = levelNames[band(metric, average, team)] + ' · ' + strengthTarget(metric, team) + '.';
+        body.querySelector('.trend-summary').after(target);
+      }
       if (showProgress) {
         const comparison = progress(metric, selected, byRound);
         if (comparison) {
@@ -224,9 +278,12 @@ const GolfPerformance = (() => {
       <div class="heat-tables"></div>
       <details class="heat-key"><summary>How stats are calculated</summary>
       <p>Team rows combine the displayed players. Minimum rounds uses the full season. Each period uses each golfer’s most recent rounds in the selected season. Scoring, putting and penalties are per 18 holes. Tournament scores count twice. Missing stats are excluded. GIR means greens in regulation.</p>
-      <div class="table-scroll"><table><thead><tr><th>Metric</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
-      ${metrics.filter(m => m.good != null).map(m => `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,m.good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,m.weak)}</td></tr>`).join('')}
-      </tbody></table></div><p>Values between the cutoffs are developing. Colors use unrounded values.</p></details>`;
+      <p>Ratings use each player's team for this season. Unassigned players use JV targets. Values between the cutoffs are developing. Colors use unrounded values.</p>
+      ${['Varsity', 'JV'].map(team => `<div class="table-scroll"><table><thead><tr><th>${team}</th><th>Strength</th><th>Practice focus</th></tr></thead><tbody>
+      ${skills.map(m => {
+        const { good, weak } = targets(m, team);
+        return `<tr><th>${m.label}</th><td>${m.percent ? '≥' : '&lt;'} ${format(m,good)}</td><td>${m.percent ? '&lt;' : '≥'} ${format(m,weak)}</td></tr>`;
+      }).join('')}</tbody></table></div>`).join('')}</details>`;
     root.querySelector('.heat-key').open = !!expanded;
     // All columns remain sortable when narrow screens hide the skill headers.
     const order = sort.value;
@@ -290,7 +347,7 @@ const GolfPerformance = (() => {
               cell.textContent = m.format(v);
               continue;
             }
-            const level = band(m, v);
+            const level = band(m, v, player ? player.Team : group.team);
             if (level === null) {
               cell.textContent = format(m, v);
               continue;
@@ -298,7 +355,7 @@ const GolfPerformance = (() => {
             const symbol = { strong: '✓', developing: '•', focus: '!', missing: '' }[level];
             cell.className = level;
             cell.textContent = symbol + ' ' + format(m, v);
-            cell.setAttribute('aria-label', m.label + ', ' + format(m, v) + ', ' + (level === 'missing' ? 'No data' : level));
+            cell.setAttribute('aria-label', m.label + ', ' + format(m, v) + ', ' + levelNames[level]);
           }
         }
         rows.forEach(({player, rounds, stats}) => addRow(player, rounds, stats));
@@ -314,5 +371,5 @@ const GolfPerformance = (() => {
     draw();
   }
 
-  return { trends, progress, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges };
+  return { trends, progress, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges, strengthTarget, coachingAdvice };
 })();
