@@ -67,6 +67,10 @@ async function run() {
   assert.equal(q('.heat-tables tbody tr td[data-label="Fairways"]').className,'developing');
   assert.equal(q('.heat-total td[data-label="Fairways"]').className,'developing');
   assert.equal(q('.heat-total td[data-label="Score /18"]').className,'');
+  const headings = () => Array.from(q('.heat-tables thead').querySelectorAll('th'), th => th.textContent.replace(/ [↕▲▼]$/, ''));
+  assert.deepEqual(headings(), ['Name','Rounds','Score /18','Fairways','GIR','Putts /18','Penalties /18']);
+  q('#rosterMore').click();
+  assert.deepEqual(headings().slice(7,10), ['Avg Diff','SG: Putting /18','SG: Off the Tee /18']);
   q('.roster-actions button').click();
   assert.match(q('#coachingAdvice').textContent, /Varsity.*65%/);
   change('.trend-metric','Fairways');
@@ -77,7 +81,50 @@ async function run() {
   assert.match(q('.trend-body').textContent, /Strength.*JV.*55%/);
   assert.doesNotMatch(q('#coachingAdvice').textContent, /Varsity/);
   assert.equal(q('.heat-total td[data-label="Fairways"]').className,'strong');
+  // Switching views from the player should keep one Back step to the roster.
+  const depth = coach.w.history.length;
+  q('#menuToggle').click();
+  q('#menuYearMgmt').click();
+  assert.equal(coach.w.history.length, depth);
+  assert(!q('#dashboard').classList.contains('player-view-open'));
+  assert(!q('#yearMgmt').classList.contains('hidden'));
+  q('.edit-year[data-year-id="v"]').click();
+  assert.match(q('#editYearHeading').textContent,/2027/);
+  q('.edit-year-pick').click();
+  assert.equal(q('#editYearRemoveSelectedBtn').textContent, 'Remove Selected (1)');
+  q('#editYearBack').click();
+  q('#addYearBtn').click();
+  function type(selector, value) {
+    q(selector).value = value;
+    q(selector).dispatchEvent(new coach.w.Event('input', {bubbles:true}));
+  }
+  type('#walkLabel','2027');
+  assert(q('#walkNextBtn').disabled);
+  type('#walkLabel','2028');
+  q('#walkNextBtn').click();
+  q('.walk-returning').click();
+  q('#walkNextBtn').click();
+  q('#walkAddPlayerRow').click();
+  type('.walk-new-name','New Player');
+  q('#walkNextBtn').click();
+  assert.match(q('#walkReview').textContent, /2028.*Test.*New Player/s);
+  q('#walkBackBtn').click();
+  assert.equal(q('.walk-new-name').value, 'New Player');
   coach.w.close();
-  console.log('Team ratings, coach reassignment and player season switching passed');
+  rounds.splice(0, rounds.length,
+    {...rounds[0], SummaryFairwaysHit:4, SummaryFairwaysAttempted:6},
+    {...rounds[1], SummaryFairwaysHit:null, SummaryFairwaysAttempted:6});
+  const partial = await open('admin.html');
+  const fairway = 'td[data-label="Fairways"]';
+  for (const row of ['.heat-tables tbody tr', '.heat-total', '#teamTiles']) {
+    assert.match(partial.q(row + ' ' + fairway).textContent, /67%/);
+  }
+  partial.q('.roster-actions button').click();
+  assert.match(partial.q('#playerDetailTiles').textContent, /67%\s*Fairway/);
+  partial.w.close();
+  const profile = await open('player.html');
+  assert.match(profile.q('#statTiles').textContent, /Fairways\s*67%/);
+  profile.w.close();
+  console.log('Team ratings, coach reassignment and season management passed');
 }
 run().catch(error => {console.error(error); process.exitCode = 1;});

@@ -22,52 +22,31 @@ const GolfPerformance = (() => {
       String(a.SubmittedAt || '').localeCompare(String(b.SubmittedAt || ''))).slice(-count);
   }
 
-  function values(rounds, byRound, more = false) {
+  // Calculate each player's totals once. Coach details also use the counts
+  // to decide whether enough holes were tracked to give advice.
+  function summarize(rounds, byRound, more = false) {
     const agg = Stats.aggregateRounds(rounds, byRound);
     const rates = Stats.applyTournamentWeighting(Stats.withRates(agg), rounds, byRound);
-    // Use only recorded opportunities. Optional totals left blank are unknown.
-    let penaltyHoles = 0, penalties = 0, attempts = 0, hits = 0, unknownGreens = 0;
-    for (const r of rounds) {
-      if (Stats.isSummaryRound(r)) {
-        if (present(r.SummaryPenalties)) {
-          penaltyHoles += Stats.holesCountFor(r);
-          penalties += Number(r.SummaryPenalties);
-        }
-        if (present(r.SummaryFairwaysHit) && Number(r.SummaryFairwaysAttempted) > 0) {
-          hits += Number(r.SummaryFairwaysHit);
-          attempts += Number(r.SummaryFairwaysAttempted);
-        }
-      } else {
-        for (const h of byRound[r.RoundID] || []) {
-          if (!Number(h.Par) || !Number(h.Score)) continue;
-          if (!h.GIR) unknownGreens++;
-          if (present(h.Penalties)) {
-            penaltyHoles++;
-            penalties += Number(h.Penalties);
-          }
-          if (Number(h.Par) !== 3 && h.FairwayHit && h.FairwayHit !== 'NA') {
-            attempts++;
-            if (h.FairwayHit === 'Y') hits++;
-          }
-        }
-      }
-    }
-    const extra = more ? {
+    const stats = {
+      score: rates.scoringAvgPer18,
+      fairways: rates.fairwayPct,
+      gir: rates.girPct,
+      putts: rates.puttingAvgPer18,
+      penalties: rates.penaltiesPer18
+    };
+    if (more) Object.assign(stats, {
       diff: Stats.averageDifferential(rounds, byRound),
       sgPutting: rates.sgPuttingPer18,
       sgOtt: Stats.aggregateOffTee(rounds, byRound, findCourseByName).sgOffTeePer18,
       birdies: agg.birdies + agg.eagles,
       doubles: agg.doubles,
       worse: agg.worse
-    } : {};
-    return {
-      ...extra,
-      score: rates.scoringAvgPer18,
-      fairways: attempts ? hits / attempts : null,
-      gir: agg.girCounted > unknownGreens ? agg.girHit / (agg.girCounted - unknownGreens) : null,
-      putts: rates.puttingAvgPer18,
-      penalties: penaltyHoles ? penalties * 18 / penaltyHoles : null
-    };
+    });
+    return { agg, stats };
+  }
+
+  function values(rounds, byRound, more = false) {
+    return summarize(rounds, byRound, more).stats;
   }
 
   function band(metric, value, team) {
@@ -87,6 +66,28 @@ const GolfPerformance = (() => {
   }
 
   // Advice and roster ratings use the same recorded opportunities and cutoffs.
+  function practice(rounds, holes, team) {
+    if (!rounds.length) return 'Log a round to start tracking your game.';
+    const recent = windowRounds(rounds, 5);
+    const stats = values(recent, holes);
+    const drills = {
+      putts: 'Hit ten putts from 25 feet. Count how many finish within three feet of the hole.',
+      gir: 'Pick a target at your usual approach distance. Hit ten balls and track how many finish on the green.',
+      fairways: 'Choose two targets on the range as fairway edges. Hit five drives and five shots with a shorter club. Compare how many stay between them.',
+      penalties: 'Before your next round, mark the safest tee shot on each hole where water or out of bounds comes into play.'
+    };
+    const tracked = skills.filter(m => stats[m.key] != null);
+    const focus = ['focus', 'developing'].map(level =>
+      tracked.find(m => band(m, stats[m.key], team) === level)).find(Boolean);
+    if (!tracked.length) return 'Track fairways, greens, putts or penalties next round for a practice suggestion.';
+    if (!focus) return `Your recorded skills meet the ${team || 'team'} targets. Try playing nine holes with a different club off the tee and compare your fairways hit.`;
+    const value = stats[focus.key];
+    const result = format(focus, value);
+    const period = recent.length === 1 ? 'Last round' : 'Last ' + recent.length + ' rounds';
+    return period + ' · ' + focus.label + ' ' + result + '. ' +
+      strengthTarget(focus, team) + '. ' + drills[focus.key];
+  }
+
   function coachingAdvice(agg, stats, team) {
     if (agg.holesPlayed < 9) {
       return [{ area: 'Sample size', tip: 'Log at least nine holes for coaching suggestions.', severity: 'info' }];
@@ -371,5 +372,5 @@ const GolfPerformance = (() => {
     draw();
   }
 
-  return { trends, progress, heatmap, values, windowRounds, band, metrics, heatRows, sortOptions, ranges, strengthTarget, coachingAdvice };
+  return { trends, progress, heatmap, summarize, values, windowRounds, band, metrics, heatRows, sortOptions, ranges, practice, coachingAdvice };
 })();

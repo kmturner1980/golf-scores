@@ -73,8 +73,8 @@ The legacy `apps-script/` directory is retained for migration reference.
 
 1. Visit `https://<your-pages-url>/admin.html`, log in with the admin
    password from step 2.
-2. Use **Add Player** for each golfer — it generates their personal link.
-   Copy it and send it to them (text, email, whatever's easiest).
+2. Open **Year Management**, edit the season and choose **Add Player & Generate Link**.
+   Copy the new link and send it privately to that player.
 3. Players open their link, bookmark it, and use it across seasons until a coach replaces it.
 
 ### Recover an unfinished round
@@ -244,81 +244,46 @@ editable afterward from their detail view in the admin dashboard.
 Use **Assign Teams** beside the Season heading (or **Year Management → Edit**)
 to select players, choose Varsity, JV or
 Unassigned and click **Assign Selected**. For one player, open their details
-from the roster or heatmap, choose the team and click **Save Team**.
+from the roster, choose the team and click **Save Team**.
 Team assignments belong to a single season. Existing memberships and players
 added or copied into a season start unassigned. Reassigning a player moves
 their entire season's statistics with them. Removing and re-adding a player
 clears the assignment but keeps their scores.
 
-Team Totals, the heatmap and Roster split the boys and girls into Varsity,
-JV and Unassigned groups. Empty groups are hidden. Players without a recorded
-sex have their own groups. Use **Sort by** on the roster or heatmap to order
-each group by name, rounds or average score per 18 in either direction.
-The heatmap uses its selected period and keeps the team row last. The roster
-uses the full season. Each view keeps its own sort order. Click any Roster
-column header (name, rounds, scoring average, fairway %, GIR %, putts,
-SG: Putting, SG: Off the Tee, birdies+, doubles, worse, status) to sort by
-it, click again to reverse
-direction. Players with no data for that column (e.g. no rounds logged yet)
-always sort to the bottom.
+The roster groups players by sex and season assignment. The default view
+sorts each group by scoring average. Use the sort menu for score, name or
+rounds, or select a column heading to sort by that stat. Select it again to
+reverse direction. Missing values stay last. **Advanced Stats** adds
+differential, strokes gained and scoring outcomes.
 
-Above the Roster tables, "Filter by name" narrows every group
-to players whose name contains the typed text (case-insensitive),
-and "Min rounds played" drops anyone with fewer rounds logged than the
-number entered — handy for cut decisions ("who am I deciding between" by
-name, or "who hasn't played enough rounds yet"). Both filters combine (AND),
-apply only to the Roster tables (Team Totals still reflects everyone
-rostered), and "Clear" resets both.
+Use **Find a player** and **Min. rounds** to narrow the roster. The minimum
+counts the whole season. The period selector limits the displayed stats to
+each player's latest five or ten rounds, or the full season. Each group's
+team row pools the displayed rounds. The separate season totals still include
+everyone on the roster.
 
 ## Seasons ("Years")
 
-The whole admin dashboard — Team Totals, Roster, and each player's round
-history — is scoped to one season at a time via the **Season** card at the
-top. A player's record (name, link/token, history) is never duplicated
-per season, but **which players show up for a given season is explicit** —
-a player only appears in a season's Roster/Team Totals if they're rostered
-for it. That's what makes "a graduated senior shouldn't show up next year"
-work: they just aren't carried into the new season, rather than being
-hidden by some Active/Inactive flag (Active/Inactive is unrelated to this —
-it's still just a status badge).
+In **Year Management**, use **Add New Year** to create a four-digit season
+for High School or Junior High. Each team type can have its own season in
+the same year. Copy returning players from a previous roster, add new
+players, or start with an empty roster. A returning player keeps the same
+private link and round history.
 
-- **More than one season can be open at a time** — e.g. a junior high and
-  a high school season side by side. A player's link shows every season
-  they're rostered for, with a **Season** picker at the top of their page
-  (hidden if they're only on one). It defaults to their newest unlocked
-  season. Stats and Recent Rounds follow the picked season, and new rounds
-  go into it. Players can still view a locked season; they just can't add
-  or edit rounds in it.
-- There's no "current" season — every unlocked season is open.
-- **Viewing Year** switches which season's roster and rounds the rest of
-  the dashboard reflects. The dashboard remembers the last season you
-  viewed; otherwise it opens to the newest unlocked season.
-- **Add New Year** walks you through creating one. Its **Copy players
-  from** step lets you pick any existing season (it defaults to the one
-  you're viewing) and check which of its players to carry over — e.g. last
-  year's high school roster minus the graduating seniors. You can also add
-  brand-new players, or start the season empty. Later, **Remove from
-  Season** on a player's detail page unrosters them for just that season;
-  their name, link, and full history are untouched, and you can re-add them
-  from **Add Existing Player to This Season**.
-- **Add Player** rosters a brand-new player onto whichever season you're
-  currently viewing.
-- The admin round editor has its own **Season** field so you can add or
-  move a specific round into a different season than whatever's currently
-  selected — handy for correcting or backfilling historical data.
-- **Delete Player** is different from removing them from a season — it
-  permanently deletes the player and every round they've ever entered,
-  across every season. There's no undo.
-- **Lock This Season** / **Unlock This Season**, in the season's Edit panel,
-  blocks players from submitting new rounds into that season, or editing
-  their existing ones — useful at
-  the end of the year to freeze the record before archiving it and moving
-  on. It has no effect on you: from the admin dashboard you can still add,
-  edit, or delete rounds in a locked season same as always (including via
-  **Add Round**, which is how the coach adds a round on a player's behalf).
-  Any number of seasons can be locked at once. Players can still pick a
-  locked season on their page to look back at it.
-  A locked season shows a "Locked" pill next to its name in the season list.
+- Choose **Set as Default Season** for one unlocked season per team type.
+  Changing a default replaces the previous choice for that type. Coaches
+  return to the default for their last viewed team type. Without a default,
+  the previous selection is used when available.
+- Players can choose any season on their roster. A link to a specific
+  season opens it directly. Otherwise, High School takes precedence if a
+  player belongs to both defaults. With neither default on their roster,
+  the player opens their newest unlocked season when available.
+- Locking a season clears its default and leaves it available for players
+  to view. Coaches can still add or correct rounds. The coach round editor
+  also lets a coach move a round to another season.
+- **Remove from Season** keeps the player's link and scores. Use **Add Existing
+  Player to This Season** to restore membership. **Delete Player** permanently
+  deletes that player and their rounds across all seasons.
 
 ## Tournament rounds count double toward scoring average
 
@@ -333,12 +298,19 @@ with a "Tournament" badge next to the date wherever rounds are listed.
 ## Performance trends and team heatmap
 
 Players see their own trend chart below Season Stats. Coaches can open the
-same chart by selecting a player in the heatmap or roster. Choose a metric
+same chart by selecting a player in the roster. Choose a metric
 and the full season, last 10 rounds, or last 5 rounds. Tap a point or use the
 arrows to inspect a round. Each point represents one outing, in date order.
 The dashed line is the average for the selected period. Nine-hole scores,
 putts and penalties are scaled to 18 holes. Only scoring weights tournaments
 twice. A gap means the metric was unavailable for that round.
+
+A blank optional stat is unknown. An entered zero counts. Fairway totals
+require both hits and attempts, with at least one attempt. For example,
+4 hits on 6 attempts and a second round with no hit count still yield 67%.
+Entering 0 hits on 6 attempts for the second round changes it to 33%.
+Season averages use recorded holes. A putting record requires a complete
+putt count for that round.
 
 The coach heatmap uses the selected season's roster and takes the last N
 rounds separately for each player. The team row pools those rounds. Select
@@ -370,32 +342,36 @@ in [performance.js](assets/js/performance.js).
 
 ## Admin capabilities
 
-From the coach dashboard you can, per player: view their season stats, copy
-their link, delete them entirely (this also permanently deletes every round
-and hole score they've ever submitted — there's no undo), and Add Round —
-enter a brand-new round on that player's behalf using the same hole-by-hole
-editor as the player's own entry form. Per existing round, you can Edit
-(same editor, prefilled with that round's data, with Par always editable)
-or Delete.
-
-Every action that talks to the backend (submitting a round, logging in,
-adding/deleting a player, saving/deleting a round) shows a spinner on its
-button and disables it until the request finishes — `UI.withBusy` in
-`assets/js/ui.js` is the shared helper behind all of them.
+Select a player to view stats, copy or replace a link, assign a team, and
+manage rounds. **Add Round** lets a coach enter scores for the player.
+**Edit** opens the saved scorecard or totals. Coaches can correct pars
+even on a course with verified pars.
 
 ## Local development
 
-This is plain HTML/CSS/JS with no build step — just open the files in a
-browser, or serve the repo root with any static file server. Use a separate Supabase project for development.
+The app uses plain HTML, CSS and JavaScript with no build step. Serve the
+repo root with a static file server. Use a separate Supabase project for
+development.
 
-Run the existing tests with `node --test assets/js/*.test.js`. For the backend,
-install `@electric-sql/pglite@0.6.3` in a temporary directory and set
-`NODE_PATH` to its node_modules folder. Run `node scripts/test-api.cjs` from
-the repo root. It creates a disposable in-memory PostgreSQL database.
-Run `node scripts/test-leaderboard.cjs` with the same setup to check public
-rankings and permissions. For the interface checks, install `jsdom@31.3.0`
-in the temporary directory and run `node scripts/test-leaderboard-ui.cjs`
-and `node scripts/test-team-targets.cjs`.
+The dashboard in `assets/js/admin.js` delegates season management to
+`admin-years.js` and coach round changes to `admin-rounds.js`. Both editors
+use `round-editor.js` for form behavior and submission fields. Keep input
+IDs stable because saved drafts refer to those IDs. Shared calculations
+live in `stats.js` and coaching targets in `performance.js`.
+
+Run `node --test assets/js/*.test.js` from the repo root. For integration
+checks, install `@electric-sql/pglite@0.6.3` and `jsdom@31.3.0` in a
+temporary directory and set `NODE_PATH` to its `node_modules` folder.
+These checks use a disposable database and synthetic players.
+
+```sh
+node scripts/test-api.cjs
+node scripts/test-leaderboard.cjs
+node scripts/test-leaderboard-ui.cjs
+node scripts/test-team-targets.cjs
+node scripts/test-round-editor.cjs
+node scripts/test-recovery.cjs
+```
 
 `.claude/launch.json` runs `.claude/dev-server.py`, a static file server
 with caching disabled (so edits show up on refresh instead of serving a

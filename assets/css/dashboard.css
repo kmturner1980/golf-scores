@@ -1,0 +1,20 @@
+:root {
+  --page-width: 1120px;
+  --font-heading: Georgia, "Times New Roman", serif;
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --sheet: #f5f6f7;
+  --muted: #536477;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sheet: #202c3d; --muted: #b6c5da; }
+}
+body { background: var(--card); font-variant-numeric: tabular-nums; }
+header.app-header {
+  padding: .65rem max(var(--gutter), (100% - var(--page-width)) / 2);
+  gap: .8rem;
+  border-bottom-width: 2px;
+}
+header.app-header h1 { font-size: 1.45rem; font-weight: 400; }
+header.app-header .brand-logo { height: 39px; filter: brightness(0) invert(1); }
+main { max-width: calc(var(--page-width) + 2 * var(--gutter)); padding: 2rem var(--gutter) 4rem; }
+button.secondary { border-color: var(--border); }

@@ -18,12 +18,15 @@ const GolfRecords = (() => {
     const eagles = stat('Eagles', a.eagles);
     const pars = stat('Pars', a.pars);
     const better = [pars, birdies, eagles].every(Number.isFinite) ? pars + birdies + eagles : null;
-    const putts = stat('Putts', a.puttsCounted === n ? a.totalPutts : null);
-    const gir = stat('GIR', holes.every(h => ['Y','N'].includes(h.GIR)) ? a.girHit : null);
+    // Records require a complete card even when a season rate can use partial data.
+    const putts = Stats.roundPutts(r, holes);
+    const gir = summary ? (Stats.recorded(r.SummaryGIR, n) ? Number(r.SummaryGIR) : null)
+      : a.girCounted === n ? a.girHit : null;
     const hit = stat('FairwaysHit', a.fairwaysHit);
     const attempts = stat('FairwaysAttempted', a.fairwaysAttempted);
-    const fairways = attempts > 0 && hit != null && hit <= attempts &&
-      holes.every(h => +h.Par === 3 || (h.FairwayHit && h.FairwayHit !== 'NA')) ? hit / attempts : null;
+    const complete = summary || holes.every(h => +h.Par === 3 || Stats.fairwayOpportunity(h));
+    const fairways = complete && attempts > 0 && Stats.recorded(attempts, n) &&
+      Stats.recorded(hit, attempts) ? hit / attempts : null;
     return { r, n, holes, score, par, birdies, eagles, better, putts, gir, fairways };
   }
 

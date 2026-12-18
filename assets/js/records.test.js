@@ -63,3 +63,15 @@ test('cumulative milestones identify the round crossing the threshold', () => {
   assert.equal(pick(list,'100 birdies').c.r.RoundID,'50');
   assert.equal(pick(list,'1,000 holes played').c.r.RoundID,'56');
 });
+
+test('a partial hole stat cannot beat a complete personal record', () => {
+  const full = {...round(1,42,'9F'), SummaryPutts:16, SummaryFairwaysHit:4, SummaryFairwaysAttempted:6};
+  const partial = {...round(2,37,'9F'), EntryMode:'holes'};
+  const holes = Array.from({length:9}, (_, i) => ({
+    Hole:i+1, Par:4, Score:4, Putts:i ? 1 : '', FairwayHit:i ? 'Y' : null
+  }));
+  const list = calculate([full,partial], {2:holes});
+  assert.equal(pick(list,'9Fewest putts').value,16);
+  assert.equal(pick(list,'9Fairways hit').value,4/6);
+  assert.equal(pick(list,'9Lowest score').value,36);
+});

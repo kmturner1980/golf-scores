@@ -1,5 +1,6 @@
 (function () {
   const params = new URLSearchParams(location.search);
+  const { escapeHtml, formatDate } = UI;
   const token = params.get('token');
   const byId = id => document.getElementById(id);
   const els = { recentRounds: byId('recentRounds'), seasonSelect: byId('seasonSelect') };
@@ -49,7 +50,7 @@
       const editCell = isSelectedSeasonLocked() ? '' :
         `<td><button type="button" class="secondary edit-round" data-round="${escapeHtml(r.RoundID)}">Edit</button></td>`;
       return `<tr>
-        <td>${formatDate(r.Date)} ${badges}</td>
+        <td>${escapeHtml(formatDate(r.Date))} ${badges}</td>
         <td>${escapeHtml(r.Course)}</td>
         <td>${r.HolesPlayed}</td>
         <td>${score == null ? '—' : score} <span class="muted">${diffStr}</span></td>
@@ -66,20 +67,6 @@
     });
   }
 
-  function formatDate(d) {
-    // Parse "YYYY-MM-DD" as local calendar date, not UTC -- new Date("YYYY-MM-DD")
-    // parses as UTC midnight, which renders as the previous day in timezones
-    // west of UTC.
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
-    if (!m) return escapeHtml(d);
-    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
-  function escapeHtml(s) {
-    return (s || '').toString().replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-
   function roundUrl(edit) {
     const url = new URL('round.html', location.href);
     url.search = new URLSearchParams({ token, season: selectedSeasonId });
@@ -90,28 +77,6 @@
   function renderStats(id, entries) {
     byId(id).innerHTML = entries.map(([label, value]) =>
       `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-  }
-
-  function practice(rounds, holes, team) {
-    if (!rounds.length) return 'Log a round to start tracking your game.';
-    const recent = GolfPerformance.windowRounds(rounds, 5);
-    const stats = GolfPerformance.values(recent, holes);
-    const drills = {
-      putts: 'Hit ten putts from 25 feet. Count how many finish within three feet of the hole.',
-      gir: 'Pick a target at your usual approach distance. Hit ten balls and track how many finish on the green.',
-      fairways: 'Choose two targets on the range as fairway edges. Hit five drives and five shots with a shorter club. Compare how many stay between them.',
-      penalties: 'Before your next round, mark the safest tee shot on each hole where water or out of bounds comes into play.'
-    };
-    const skills = GolfPerformance.metrics.filter(m => drills[m.key] && stats[m.key] != null);
-    const focus = ['focus', 'developing'].map(level =>
-      skills.find(m => GolfPerformance.band(m, stats[m.key], team) === level)).find(Boolean);
-    if (!skills.length) return 'Track fairways, greens, putts or penalties next round for a practice suggestion.';
-    if (!focus) return `Your recorded skills meet the ${team || 'team'} targets. Try playing nine holes with a different club off the tee and compare your fairways hit.`;
-    const value = stats[focus.key];
-    const result = focus.percent ? Stats.fmtPct(value) : Stats.fmtAvg(value);
-    const period = recent.length === 1 ? 'Last round' : 'Last ' + recent.length + ' rounds';
-    return period + ' · ' + focus.label + ' ' + result + '. ' +
-      GolfPerformance.strengthTarget(focus, team) + '. ' + drills[focus.key];
   }
 
   async function showDrafts(year) {
@@ -160,7 +125,7 @@
       ['SG: Off the tee /18', Stats.fmtDiff(stats.sgOtt)], ['Birdies+', stats.birdies],
       ['Doubles', stats.doubles], ['Worse than double', stats.worse]
     ]);
-    byId('practice').textContent = practice(rounds, holes, season?.team);
+    byId('practice').textContent = GolfPerformance.practice(rounds, holes, season?.team);
     GolfPerformance.trends(byId('playerTrends'), rounds, holes, true, season?.team);
     GolfRecords.render(byId('personalBests'), playerData.rounds, selectedSeasonId, holes);
     renderRecentRounds(rounds, playerData.holeScores);

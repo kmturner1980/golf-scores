@@ -1,7 +1,23 @@
-// Small shared helper so every async button action (submit, save, delete...)
-// shows the same spinner + disabled state instead of each call site
-// reinventing it.
+// Shared helpers for the player, round and coach pages.
 const UI = {
+  elements(ids) {
+    return Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+  },
+
+  escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  },
+
+  // Interpret the date in local time so western time zones never lose a day.
+  formatDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '');
+    if (!match) return value || '';
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return date.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+  },
+
   async withBusy(button, busyLabel, fn) {
     const original = button.innerHTML;
     button.disabled = true;

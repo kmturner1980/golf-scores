@@ -60,6 +60,18 @@ const Stats = {
     return out;
   },
 
+  // Zero is a recorded result. Missing, negative and invalid counts are unknown.
+  recorded(value, max = Infinity) {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return false;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 0 && n <= max;
+  },
+
+  fairwayOpportunity(hole) {
+    return [4, 5].includes(Number(hole.Par)) &&
+      ['Y', 'N', 'L', 'R', 'LONG', 'SHORT'].includes(hole.FairwayHit);
+  },
+
   // holeRows: array of {Par, Score, FairwayHit, GIR, Putts, Penalties}
   aggregateHoles(holeRows) {
     const agg = {
@@ -78,6 +90,7 @@ const Stats = {
       totalPutts: 0,
       puttsCounted: 0,
       totalPenalties: 0,
+      penaltiesCounted: 0,
       sgPuttingSum: 0,
       sgPuttingHoles: 0
     };
@@ -91,22 +104,24 @@ const Stats = {
       agg.totalStrokes += score;
       agg[bucket[Stats.classifyHole(par, score)]]++;
 
-      if (par !== 3) {
+      if (Stats.fairwayOpportunity(h)) {
         agg.fairwaysAttempted++;
         if (h.FairwayHit === 'Y') agg.fairwaysHit++;
       }
-      // Hole-by-hole entry always has a GIR value (the control defaults to
-      // "No"), so every counted hole counts toward the GIR% denominator.
-      agg.girCounted++;
-      if (h.GIR === 'Y') agg.girHit++;
-      if (h.Putts !== '' && h.Putts != null && !isNaN(Number(h.Putts))) {
-        agg.totalPutts += Number(h.Putts);
-        agg.puttsCounted++;
+      if (h.GIR === 'Y' || h.GIR === 'N') {
+        agg.girCounted++;
+        if (h.GIR === 'Y') agg.girHit++;
       }
-      if (h.Penalties) agg.totalPenalties += Number(h.Penalties) || 0;
+      if (Stats.recorded(h.Penalties)) {
+        agg.totalPenalties += Number(h.Penalties);
+        agg.penaltiesCounted++;
+      }
+      if (!Stats.recorded(h.Putts)) return;
+      agg.totalPutts += Number(h.Putts);
+      agg.puttsCounted++;
 
       const expectedPutts = EXPECTED_PUTTS_BY_BUCKET[h.PuttDistance];
-      if (expectedPutts != null && h.Putts !== '' && h.Putts != null && !isNaN(Number(h.Putts))) {
+      if (expectedPutts != null) {
         agg.sgPuttingSum += expectedPutts - Number(h.Putts);
         agg.sgPuttingHoles++;
       }
@@ -122,6 +137,7 @@ const Stats = {
       girPct: agg.girCounted ? agg.girHit / agg.girCounted : null,
       puttingAvgPerHole: agg.puttsCounted ? agg.totalPutts / agg.puttsCounted : null,
       puttingAvgPer18: agg.puttsCounted ? (agg.totalPutts / agg.puttsCounted) * 18 : null,
+      penaltiesPer18: agg.penaltiesCounted ? agg.totalPenalties * 18 / agg.penaltiesCounted : null,
       scoringAvgPerHole: agg.holesPlayed ? agg.totalStrokes / agg.holesPlayed : null,
       scoringAvgPer18: agg.holesPlayed ? (agg.totalStrokes / agg.holesPlayed) * 18 : null,
       sgPuttingPerHole: agg.sgPuttingHoles ? agg.sgPuttingSum / agg.sgPuttingHoles : null,
@@ -133,8 +149,7 @@ const Stats = {
     return holeRows.reduce((sum, h) => sum + (Number(h.Score) || 0), 0);
   },
 
-  // Sheets can round-trip a checkbox as a real boolean or as the strings
-  // "TRUE"/"true" depending on how the cell was written -- handle both.
+  // Imported rounds may still have string booleans.
   isTournamentRound(round) {
     return round.IsTournament === true || round.IsTournament === 'TRUE' || round.IsTournament === 'true';
   },
@@ -165,21 +180,17 @@ const Stats = {
     return { score, par: par || null };
   },
 
+  // A partial putting total would look like an unusually good whole round.
   roundPutts(round, holeRows) {
     if (Stats.isSummaryRound(round)) {
-      return round.SummaryPutts === '' || round.SummaryPutts == null ? null : Number(round.SummaryPutts);
+      return Stats.recorded(round.SummaryPutts) ? Number(round.SummaryPutts) : null;
     }
-    return holeRows.reduce((s, h) => s + (Number(h.Putts) || 0), 0);
+    if (holeRows.length !== Stats.holesCountFor(round) || !holeRows.every(h => Stats.recorded(h.Putts))) return null;
+    return holeRows.reduce((sum, h) => sum + Number(h.Putts), 0);
   },
 
-  /**
-   * Combines aggregateHoles() over every hole-by-hole round with the typed
-   * totals from any summary-only rounds, into one agg in the same shape.
-   * Summary rounds can't contribute to per-hole breakdowns (eagles, birdies,
-   * pars, bogeys, doubles, worse) since there's no hole-by-hole detail to
-   * classify -- only to the totals (strokes, fairways, GIR, putts,
-   * penalties). `holesByRound` is Stats.groupBy(holeScores, 'RoundID').
-   */
+  // Combine summary totals and individual holes using the same denominators
+  // as the leaderboard. A partial fairway pair contributes neither count.
   aggregateRounds(rounds, holesByRound) {
     const holeByHoleRounds = rounds.filter((r) => !Stats.isSummaryRound(r));
     const summaryRounds = rounds.filter(Stats.isSummaryRound);
@@ -187,17 +198,26 @@ const Stats = {
 
     summaryRounds.forEach((r) => {
       const holes = Stats.holesCountFor(r);
-      const provided = (v) => v !== '' && v != null;
-      const num = (v) => (provided(v) ? Number(v) : 0);
+      const num = v => Stats.recorded(v) ? Number(v) : 0;
       agg.holesPlayed += holes;
       agg.totalStrokes += num(r.SummaryScore);
-      agg.fairwaysAttempted += num(r.SummaryFairwaysAttempted);
-      agg.fairwaysHit += num(r.SummaryFairwaysHit);
-      agg.girHit += num(r.SummaryGIR);
-      agg.girCounted += provided(r.SummaryGIR) ? holes : 0;
-      agg.totalPutts += num(r.SummaryPutts);
-      agg.puttsCounted += provided(r.SummaryPutts) ? holes : 0;
-      agg.totalPenalties += num(r.SummaryPenalties);
+      const attempts = num(r.SummaryFairwaysAttempted);
+      if (attempts > 0 && attempts <= holes && Stats.recorded(r.SummaryFairwaysHit, attempts)) {
+        agg.fairwaysAttempted += attempts;
+        agg.fairwaysHit += Number(r.SummaryFairwaysHit);
+      }
+      if (Stats.recorded(r.SummaryGIR, holes)) {
+        agg.girHit += Number(r.SummaryGIR);
+        agg.girCounted += holes;
+      }
+      if (Stats.recorded(r.SummaryPutts)) {
+        agg.totalPutts += Number(r.SummaryPutts);
+        agg.puttsCounted += holes;
+      }
+      if (Stats.recorded(r.SummaryPenalties)) {
+        agg.totalPenalties += Number(r.SummaryPenalties);
+        agg.penaltiesCounted += holes;
+      }
       agg.eagles += num(r.SummaryEagles);
       agg.birdies += num(r.SummaryBirdies);
       agg.pars += num(r.SummaryPars);
@@ -245,9 +265,7 @@ const Stats = {
     let count = 0;
     holeRows.forEach((h) => {
       const par = Number(h.Par);
-      if (par !== 4 && par !== 5) return;
-      // 'Y' is a hit; any miss direction (or legacy plain 'N') is a miss.
-      if (!h.FairwayHit || h.FairwayHit === 'NA') return;
+      if (!Stats.fairwayOpportunity(h)) return;
       const teeYards = Stats.holeYardage(Number(h.Hole), par, courseData, round.Tees);
       const drive = h.FairwayHit === 'Y' ? DRIVE_DISTANCE_BY_LIE.hit : DRIVE_DISTANCE_BY_LIE.miss;
       const remaining = Math.max(teeYards - drive, 20);

@@ -6,7 +6,20 @@ const { JSDOM } = require('jsdom');
 const read = path => fs.readFileSync(path,'utf8');
 const origin = 'https://example.org/';
 const entry = 'round.html?token=private-test-code&season=a';
-const sleep = () => new Promise(resolve => setTimeout(resolve, 50));
+async function until(ready, label) {
+  const deadline = Date.now() + 4000;
+  while (!ready()) {
+    if (Date.now() > deadline) throw new Error('Timed out waiting for ' + label);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
+
+const draftReady = (q, allowError = false) => until(() => {
+  if (allowError && q('#loadError').textContent) return true;
+  const status = q('.draft-tools span')?.textContent;
+  return status && !status.startsWith('Checking');
+}, 'draft recovery');
+const draftSaved = q => until(() => q('.draft-tools span').textContent.includes('saved'), 'draft encryption');
 let storage = {};
 const secret = webcrypto.randomUUID();
 const data = {
@@ -18,6 +31,7 @@ const data = {
     HolesPlayed:'18',EntryMode:'summary',SummaryScore:81,SummaryPar:72}], holeScores:[]
 };
 const submissions = [];
+const updates = [];
 let rotations = 0;
 async function open(path, blocked = false) {
   const html = read(path.split('?')[0]).replace(/<script src="([^"?]+)[^"]*"><\/script>/g,
@@ -36,6 +50,10 @@ async function open(path, blocked = false) {
         submissions.push(payload);
         if(submissions.length === 1) throw new w.TypeError('Lost response');
         result = {roundId:'new'};
+      }
+      if(payload.action === 'updateRound' || payload.action === 'updatePlayerRound') {
+        updates.push(payload);
+        result = {roundId:payload.roundId};
       }
       if(payload.action === 'replacePlayerLink') {
         assert.equal(payload.session,'coach-session');
@@ -57,7 +75,9 @@ async function open(path, blocked = false) {
     if(!blocked) storage = {...w.localStorage};
     w.close();
   }
-  await sleep();
+  if (path === 'admin.html') await until(() => q('.roster-actions button'), 'coach roster');
+  else if (path.startsWith('player.html')) await until(() => q('#playerDrafts a'), 'player drafts');
+  else await draftReady(q, true);
   return {w,q,set,submit,close};
 }
 
@@ -70,7 +90,7 @@ async function run() {
   p.set('.putts','0');
   p.set('.putt-distance','10-20','change');
   p.set('#notes','Only visible after recovery');
-  await sleep();
+  await draftSaved(p.q);
   assert.match(p.q('.draft-tools span').textContent,/saved/);
   p.close();
   assert.equal(Object.keys(storage).length,1);
@@ -95,7 +115,7 @@ async function run() {
   p.q('#isTournament').click();
   p.submit();
   p.submit();
-  await sleep();
+  await until(() => p.q('#formMessage').textContent.includes('retry'), 'lost response');
   assert.equal(submissions.length,1);
   assert.match(p.q('#formMessage').textContent,/retry this same draft/);
   p.close();
@@ -105,7 +125,7 @@ async function run() {
   assert(p.q('#isTournament').checked);
   assert.equal(p.q('#summaryScore').value,'41');
   p.submit();
-  await sleep();
+  await until(() => p.w.destination, 'round saved');
   assert.ok(submissions[0].submissionId);
   assert.deepEqual(submissions[1],submissions[0]);
   assert.match(p.w.destination,/#saved=new/);
@@ -113,7 +133,7 @@ async function run() {
   assert.equal(Object.keys(storage).length,0);
   p = await open(entry + '&edit=edit');
   p.set('#summaryScore','79');
-  await sleep();
+  await draftSaved(p.q);
   p.close();
   p = await open(entry + '&edit=edit');
   p.q('.resume-draft').click();
@@ -121,6 +141,26 @@ async function run() {
   p.q('.discard-draft').click();
   p.close();
   assert.equal(Object.keys(storage).length,0);
+  p = await open(entry + '&edit=edit');
+  p.set('#summaryScore','77');
+  p.submit();
+  await until(() => p.w.destination, 'player edit saved');
+  assert.match(p.w.destination, /#updated=edit/);
+  assert.equal(updates[0].action,'updatePlayerRound');
+  assert.equal(updates[0].token,'private-test-code');
+  assert.equal(updates[0].session,undefined);
+  assert.equal(updates[0].summaryScore,'77');
+  p.close();
+
+  p = await open(entry.replace('season=a','season=b') + '&edit=edit');
+  assert.match(p.q('#loadError').textContent,/not in your selected season/);
+  assert(p.q('#content').classList.contains('hidden'));
+  p.close();
+  data.seasons[1].isLocked = true;
+  p = await open(entry.replace('season=a','season=b'));
+  assert.match(p.q('#loadError').textContent,/unavailable for entry/);
+  assert(p.q('#content').classList.contains('hidden'));
+  p.close();
   p = await open(entry,true);
   assert.match(p.q('.draft-tools span').textContent,/unavailable/);
   assert(!p.q('#roundForm').hidden);
@@ -129,28 +169,40 @@ async function run() {
   p = await open('admin.html');
   p.q('.roster-actions button').click();
   p.q('#addRoundBtn').click();
-  await sleep();
+  await draftReady(p.q);
   p.set('#editNotes','Coach draft');
-  await sleep();
+  await draftSaved(p.q);
   p.close();
   p = await open('admin.html');
+  await until(() => p.q('#coachDrafts button'), 'coach drafts');
   p.q('#coachDrafts button').click();
-  await sleep();
+  await draftReady(p.q);
   p.q('.resume-draft').click();
   assert.equal(p.q('#editNotes').value,'Coach draft');
   p.q('.discard-draft').click();
-  await sleep();
+  await until(() => !p.q('#playerDetail').classList.contains('hidden'), 'round editor closed');
+  p.q('.edit-round').click();
+  await draftReady(p.q);
+  p.set('#editSummaryScore','77');
+  p.q('#editRoundForm').dispatchEvent(new p.w.Event('submit',{cancelable:true}));
+  await until(() => updates.length === 2 && !p.q('#playerDetail').classList.contains('hidden'), 'coach edit saved');
+  assert.equal(updates[1].action,'updateRound');
+  assert.equal(updates[1].session,'coach-session');
+  assert.equal(updates[1].token,undefined);
+  assert.equal(updates[1].yearId,'a');
+  assert.equal(updates[1].roundId,'edit');
+  assert.equal(updates[1].summaryScore,'77');
   p.w.confirm = () => false;
   p.q('#replaceLink').click();
   assert.equal(rotations,0);
   p.w.confirm = () => true;
   p.q('#replaceLink').click();
-  await sleep();
+  await until(() => p.q('#linkStatus').textContent.includes('revoked'), 'link replacement');
   assert.equal(rotations,1);
   assert(p.q('#playerDetailLink').value.endsWith(data.players[0].Token));
   assert.match(p.q('#linkStatus').textContent,/revoked/);
   assert.equal(p.q('#playerDetailTiles .value').textContent,'1');
   p.close();
-  console.log('Draft recovery, retry, discard, unavailable storage and coach link checks passed');
+  console.log('Drafts, retry, player and coach edits, locked seasons and link replacement passed');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

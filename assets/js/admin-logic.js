@@ -1,10 +1,4 @@
-// Pure logic helpers for the Coach Admin dashboard, extracted so they can be
-// unit- and property-tested with no DOM, no localStorage, and no build step.
-//
-// The module attaches an `AdminLogic` namespace to `window` in the browser and
-// also exports it via `module.exports` under Node, so a `<script>` test page or
-// a `node` harness can load it with no bundler and no dependencies. `admin.js`
-// calls into these helpers internally.
+// Coach dashboard helpers shared by the browser and the Node tests.
 (function (root, factory) {
   var api = factory();
   if (typeof module !== 'undefined' && module.exports) {
@@ -16,6 +10,31 @@
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
 
+  // Accessing the storage property itself can throw in private browsing.
+  function createSeasonStore(getStorage) {
+    const key = 'golf.admin.viewingYearId';
+    let available = true;
+    return {
+      get available() { return available; },
+      readViewingYearId() {
+        try {
+          return getStorage().getItem(key);
+        } catch {
+          available = false;
+          return null;
+        }
+      },
+      writeViewingYearId(yearId) {
+        if (!yearId) return;
+        try {
+          getStorage().setItem(key, yearId);
+        } catch {
+          available = false;
+        }
+      }
+    };
+  }
+
   // Whether a season row is locked. The backend may encode IsLocked as a
   // boolean `true` or the strings "TRUE"/"true", so all three are accepted;
   // everything else (false, undefined, missing) is rejected.
@@ -24,18 +43,11 @@
     return row.IsLocked === true || row.IsLocked === 'TRUE' || row.IsLocked === 'true';
   }
 
-  // Pure precedence resolver for which season the dashboard should view on load.
-  // Precedence: shared open default -> a valid stored id -> the most-recently-
-  // created unlocked season -> the most-recently-created season -> null (no
-  // seasons). No DOM, no storage; all inputs are passed in, so this is
-  // directly testable.
-  //   years:    array of season rows ({ YearID, CreatedAt, IsLocked })
-  //   storedId: the id read from the store (may be null / stale / unknown)
-  // Returns a YearID present in `years`, or null when `years` is empty. It never
-  // returns an id absent from `years`.
+  // Prefer the program default, then the saved selection. Fall back to
+  // the newest unlocked season, or the newest season if all are locked.
   function resolveViewingYearId(years, storedId) {
     var list = Array.isArray(years) ? years : [];
-    if (!list.length) return null;                                   // Req 3.6
+    if (!list.length) return null;
     // Remember the coach's program, but use its current default on a fresh visit.
     var stored = list.find(function (y) { return y.YearID === storedId; });
     var program = stored && stored.TeamType || 'High School';
@@ -43,14 +55,12 @@
     var preferred = defaults.find(function (y) { return (y.TeamType || 'High School') === program; });
     if (preferred) return preferred.YearID;
     if (!stored && defaults.length) return defaults[0].YearID;
-    if (storedId && list.some(function (y) { return y.YearID === storedId; })) {
-      return storedId;                                               // Req 3.2
-    }
+    if (stored) return stored.YearID;
     var newestFirst = list.slice().sort(function (a, b) {
       return new Date(b.CreatedAt) - new Date(a.CreatedAt);
     });
     var open = newestFirst.find(function (y) { return !isYearLockedRow(y); });
-    return (open || newestFirst[0]).YearID;                          // Req 3.4
+    return (open || newestFirst[0]).YearID;
   }
 
   // Pure set-difference + sort behind populateAddExistingSelect(): given the
@@ -77,7 +87,7 @@
   // ordered ascending by Name. No player outside that roster is included; no
   // player in it is omitted. Returns an empty array when sourceYearId has no
   // matching PlayerYears rows or matches nothing; missing/empty players or
-  // playerYears are treated as empty inputs. No DOM, no storage.
+  // playerYears are treated as empty inputs.
   //   players:       array of { Token, Name }
   //   playerYears:   array of { YearID, PlayerToken } roster associations
   //   sourceYearId:  the YearID of the season to copy players from
@@ -91,7 +101,7 @@
     );
     return list
       .filter(function (p) { return rostered.has(p.Token); })         // Reqs 4.2, 4.3
-      .sort(function (a, b) { return String(a.Name).localeCompare(String(b.Name)); }); // Req 4.8
+      .sort(function (a, b) { return String(a.Name).localeCompare(String(b.Name)); });
   }
 
   // Pure rounds-row -> labeled display-fields mapper behind the player-view
@@ -140,7 +150,7 @@
   // an empty season with a valid label is allowed — so confirmation is gated
   // ONLY by the label. `canConfirm === isValidYearLabel(walk.label)` regardless
   // of returning selections or new-player rows. Treats a missing model as an
-  // empty (invalid-label) model. No DOM, no storage. (Reqs 6.3, 6.5, 6.7, 6.8)
+  // empty (invalid-label) model.
   //   walk: { label, returningTokens:[], newPlayers:[{name,sex}] }
   //   -> { labelValid, step1Complete, canConfirm }
   function walkStepValidation(walk) {
@@ -157,7 +167,7 @@
   // valid iff its name is non-empty after trimming AND its sex is exactly 'Boy'
   // or 'Girl'. Returns the trimmed name and the normalized sex ('Boy'/'Girl' or
   // null when neither). Blank/invalid rows report `valid: false` but never
-  // throw — callers drop them rather than error. No DOM, no storage. (Req 6.6)
+  // throw — callers drop them rather than error.
   //   row: { name, sex }
   //   -> { valid: boolean, name: string /*trimmed*/, sex: 'Boy'|'Girl'|null }
   function validateNewPlayerRow(row) {
@@ -175,7 +185,7 @@
   // invalid rows (empty name after trim, or a sex that is not Boy/Girl) and
   // preserving the relative order of the surviving rows. Each returned row
   // carries the trimmed name and normalized Boy/Girl sex. A missing/non-array
-  // input yields an empty array. No DOM, no storage. (Req 6.10)
+  // input yields an empty array.
   //   rows: [{ name, sex }]  ->  [{ name, sex }] (valid only, order preserved)
   function collectNewPlayers(rows) {
     var list = Array.isArray(rows) ? rows : [];
@@ -192,7 +202,7 @@
   // corresponds exactly to `walk.returningTokens`, with each token's display
   // Name resolved from `players` (unknown tokens resolve to an empty name but
   // are still included, preserving token order); newPlayers is exactly
-  // `collectNewPlayers(walk.newPlayers)`. No DOM, no storage. (Req 6.9)
+  // `collectNewPlayers(walk.newPlayers)`.
   //   walk:    { label, returningTokens:[], newPlayers:[{name,sex}] }
   //   players: array of { Token, Name }
   //   -> { label, returning:[{token,name}], newPlayers:[{name,sex}] }
@@ -219,7 +229,7 @@
   // one row per input season (every YearID present once), ordered newest-first
   // by CreatedAt to mirror populateYearSelect's sort. Each row carries its
   // YearID, Label, and whether it's locked (via isYearLockedRow). A
-  // missing/non-array input yields an empty array. No DOM, no storage.
+  // missing/non-array input yields an empty array.
   //   years: array of { YearID, Label, CreatedAt, IsLocked }
   //   -> [{ yearId, label, isLocked }]  (newest-first)
   function yearListRows(years) {
@@ -265,6 +275,7 @@
   }
 
   return {
+    createSeasonStore,
     seasonPlayers,
     teamGroups,
     isYearLockedRow: isYearLockedRow,

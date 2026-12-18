@@ -1,27 +1,11 @@
-/* Coach pages share a paper-like surface and the rules of a score sheet. */
-:root {
-  --font-heading: Georgia, "Times New Roman", serif;
-  --gutter: clamp(1rem, 4vw, 3rem);
-  --sheet: #f5f6f7;
-  --muted: #536477;
-  --border: #d6dce1;
-}
+:root { --page-width: 1140px; --border: #d6dce1; }
 @media (prefers-color-scheme: dark) {
-  :root { --sheet: #202c3d; --muted: #b6c5da; --border: #3b495d; }
+  :root { --border: #3b495d; }
 }
-body { background: var(--card); font-variant-numeric: tabular-nums; }
-header.app-header {
-  padding: .65rem max(var(--gutter), (100% - 1140px) / 2);
-  gap: .8rem;
-  border-bottom-width: 2px;
-}
-header.app-header h1 { font-size: 1.45rem; font-weight: 400; }
-header.app-header .brand-logo { height: 39px; filter: brightness(0) invert(1); }
 .coach-label { border-left: 1px solid #ffffff60; padding-left: 1rem; color: #d7e1ed; font-size: .9rem; }
 .menu-toggle { margin-left: auto; }
-.menu-panel { left: auto; right: max(var(--gutter), (100% - 1140px) / 2); }
+.menu-panel { left: auto; right: max(var(--gutter), (100% - var(--page-width)) / 2); }
 a.menu-item { display: flex; align-items: center; justify-content: space-between; gap: .75rem; text-decoration: none; }
-main { max-width: calc(1140px + 2 * var(--gutter)); padding: 2rem var(--gutter) 4rem; }
 #dashboard > .card { border: 0; padding: 0; margin: 0; }
 #dashboard > .season-totals, #dashboard > #recentBests {
   border-top: 1px solid var(--border);
@@ -40,7 +24,6 @@ h3, .season-totals h2, .bests summary, #playerTrends h2 {
 label, button { text-transform: none; letter-spacing: normal; font-size: .9rem; }
 button:not(.icon-button, .trend-dot, .trend-marker) { min-height: 36px; }
 button.menu-toggle { min-height: 40px; }
-button.secondary { border-color: var(--border); }
 input:not([type=checkbox], [type=radio]), select { min-height: 37px; }
 .season-heading { gap: 1rem; flex-wrap: wrap; justify-content: start; margin-bottom: 1.3rem; }
 #yearSelect { width: auto; max-width: 100%; font-weight: 600; color: var(--accent-text); }

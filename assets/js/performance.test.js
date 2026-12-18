@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
-const { values, windowRounds, metrics, band, heatRows, progress, coachingAdvice } = vm.runInNewContext(
-  [load('stats'), load('courses'), load('performance'), 'GolfPerformance'].join('\n')
+const { Stats, values, windowRounds, metrics, band, heatRows, progress, practice, coachingAdvice } = vm.runInNewContext(
+  [load('stats'), load('courses'), load('performance'), '({ Stats, ...GolfPerformance })'].join('\n')
 );
 const front = {
   RoundID: 'a', Date: '2026-05-01', EntryMode: 'summary', HolesPlayed: '9F',
@@ -145,4 +145,53 @@ test('coach advice uses the same season cutoffs, ignores missing data and priori
   assert.equal(jv.length, 1);
   assert.equal(jv[0].severity, 'medium');
   assert.match(jv[0].tip, /Developing.*JV.*40%/);
+});
+
+test('fairway rates agree for partial summaries and distinguish zero hits from unknown', () => {
+  const incomplete = { ...front, SummaryFairwaysHit: '' };
+  for (const [rounds, expected] of [
+    [[incomplete], null],
+    [[front, incomplete], 4 / 6],
+    [[front, { ...incomplete, SummaryFairwaysHit: 0 }], 4 / 12],
+    [[front, { ...front, SummaryFairwaysAttempted: null }], 4 / 6],
+    [[front, { ...front, SummaryFairwaysHit: 7 }], 4 / 6],
+    [[front, { ...front, SummaryFairwaysHit: false }], 4 / 6]
+  ]) {
+    const raw = Stats.aggregateRounds(rounds, {});
+    assert.equal(Stats.withRates(raw).fairwayPct, expected);
+    assert.equal(values(rounds, {}).fairways, expected);
+  }
+  assert.equal(Stats.aggregateRounds([front, incomplete], {}).fairwaysAttempted, 6);
+});
+
+test('recorded opportunities agree across detail and performance for mixed entry modes', () => {
+  const detail = {RoundID:'c', HolesPlayed:'9B'};
+  const cards = {c:[
+    {Par:4, Score:4, FairwayHit:'Y', GIR:'Y', Penalties:0, Putts:2},
+    {Par:5, Score:6, FairwayHit:'SHORT', GIR:'N', Penalties:1, Putts:1},
+    {Par:3, Score:3, FairwayHit:'NA', GIR:null},
+    {Par:4, Score:4, FairwayHit:'', GIR:'', Putts:''}
+  ]};
+  const rows = [detail, front];
+  const agg = Stats.withRates(Stats.aggregateRounds(rows, cards));
+  const perf = values(rows, cards);
+  assert.equal(agg.fairwayPct, 5/8);
+  assert.equal(agg.girPct, 4/11);
+  assert.equal(agg.penaltiesPer18, 18/11);
+  assert.equal(perf.fairways, agg.fairwayPct);
+  assert.equal(perf.gir, agg.girPct);
+  assert.equal(perf.penalties, agg.penaltiesPer18);
+  assert.equal(perf.putts, agg.puttingAvgPer18);
+});
+
+test('practice uses the latest five rounds, skips missing metrics and gives priority to focus areas', () => {
+  const older = {...front, Date:'2026-04-01', SummaryFairwaysHit:0};
+  const scoreOnly = {Date:front.Date, HolesPlayed:'9F', EntryMode:'summary', SummaryScore:42};
+  assert.match(practice([scoreOnly], {}, 'JV'), /Track fairways/);
+  const recent = Array.from({length:5}, () => ({
+    ...scoreOnly, SummaryFairwaysHit:6, SummaryFairwaysAttempted:10, HolesPlayed:'18'
+  }));
+  assert.match(practice([older, ...recent], {}, 'Varsity'), /Last 5 rounds.*Fairways 60%.*65%/);
+  assert.match(practice([older, ...recent], {}, 'JV'), /meet the JV targets/);
+  assert.match(practice([{...recent[0], SummaryPutts:38}], {}, 'Varsity'), /Putts .*38.*under 31/);
 });
