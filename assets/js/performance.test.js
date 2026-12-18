@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const load = file => fs.readFileSync(__dirname + '/' + file + '.js', 'utf8');
-const { Stats, values, windowRounds, metrics, band, heatRows, progress, practice, coachingAdvice } = vm.runInNewContext(
+const { Stats, values, windowRounds, metrics, band, heatRows, progress, practice, coachingAdvice, scoreTrend } = vm.runInNewContext(
   [load('stats'), load('courses'), load('performance'), '({ Stats, ...GolfPerformance })'].join('\n')
 );
 const front = {
@@ -60,6 +60,28 @@ test('tournament weighting applies to scoring only and respects hole counts', ()
   assert.equal(v.penalties, 0);
   assert.equal(v.gir, 1 / 3);
   assert.equal(v.fairways, 2 / 3);
+});
+
+test('the score trend fits all rounds and leaves the weighted scoring average intact', () => {
+  const rounds = [front, tournament, {...front, SummaryScore:44}, {...tournament, SummaryScore:78}];
+  const series = rounds.map(r => values([r], {}).score);
+  assert.deepEqual(series, [90, 80, 88, 78]);
+  const fit = scoreTrend(series);
+  assert.equal(fit.start, 88.2);
+  assert.equal(fit.end, 79.8);
+  assert.equal(values(rounds, {}).score, 81);
+});
+
+test('the trend keeps gap positions and stops at the first and last recorded scores', () => {
+  const fit = scoreTrend([null, 96, null, 78, 90, null]);
+  assert.equal(fit.first, 1);
+  assert.equal(fit.last, 4);
+  assert.equal(fit.start, 93);
+  assert.equal(fit.end, 84);
+  assert.equal(scoreTrend([]), null);
+  assert.equal(scoreTrend([null, 80, null]), null);
+  assert.equal(scoreTrend([80, 80, 80]).slope, 0);
+  assert.equal(scoreTrend([72, 76]).slope, 4);
 });
 
 test('back nine with detailed scores and partial putting data', () => {

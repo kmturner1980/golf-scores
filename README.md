@@ -301,9 +301,12 @@ Players see their own trend chart below Season Stats. Coaches can open the
 same chart by selecting a player in the roster. Choose a metric
 and the full season, last 10 rounds, or last 5 rounds. Tap a point or use the
 arrows to inspect a round. Each point represents one outing, in date order.
-The dashed line is the average for the selected period. Nine-hole scores,
-putts and penalties are scaled to 18 holes. Only scoring weights tournaments
-twice. A gap means the metric was unavailable for that round.
+With at least two recorded scores, **Score /18** shows a dotted blue average
+and a dashed gold trend. The trend fits a straight line through the selected
+rounds, counting each outing once. A negative slope means scores are coming
+down. Tournament rounds count twice in the scoring average. Other metrics
+show a dashed average. Nine-hole scores, putts and penalties are scaled to
+18 holes. A gap means the metric was unavailable for that round.
 
 A blank optional stat is unknown. An entered zero counts. Fairway totals
 require both hits and attempts, with at least one attempt. For example,

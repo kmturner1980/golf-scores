@@ -34,6 +34,19 @@
 .trend-guide, .trend-average { position: absolute; width: 100%; border-top: 1px solid var(--border); }
 .trend-guide span { position: absolute; right: calc(100% + .6rem); transform: translateY(-55%); font-size: .8rem; color: var(--muted); }
 .trend-average { border-top: 2px dashed var(--columbia-blue); }
+.trend-average.dotted { border-top-style: dotted; }
+.trend-body { --trend-gold: #996800; }
+@media (prefers-color-scheme: dark) {
+  .trend-body { --trend-gold: var(--gold); }
+}
+.trend-regression {
+  stroke: var(--trend-gold); stroke-width: 1.6; stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+.trend-key { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .3rem; }
+.trend-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.trend-key span::before { content: ""; width: 1.35rem; border-top: 2px dotted var(--columbia-blue); }
+.trend-key span:last-child::before { border-top: 2px dashed var(--trend-gold); }
 .trend-dot, .trend-marker {
   position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
   width: 9px; height: 9px; background: var(--card); border: 2px solid currentColor;

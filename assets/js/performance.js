@@ -138,6 +138,26 @@ const GolfPerformance = (() => {
     return change + ' over the last ' + size + ' rounds compared with the previous ' + size + '.';
   }
 
+  // Least-squares fit to the plotted scores per 18. Each outing contributes
+  // one point at its original position, even when another score is missing.
+  function scoreTrend(series) {
+    const points = series.map((score, index) => ({ score, index }))
+      .filter(p => Number.isFinite(p.score));
+    if (points.length < 2) return null;
+    const meanX = points.reduce((sum, p) => sum + p.index, 0) / points.length;
+    const meanY = points.reduce((sum, p) => sum + p.score, 0) / points.length;
+    let xy = 0, xx = 0;
+    for (const { index, score } of points) {
+      const dx = index - meanX;
+      xy += dx * (score - meanY);
+      xx += dx * dx;
+    }
+    const slope = xy / xx;
+    const first = points[0].index, last = points.at(-1).index;
+    const at = i => meanY + slope * (i - meanX);
+    return { first, last, start: at(first), end: at(last), slope };
+  }
+
   function trends(root, rounds, byRound, showProgress = false, team) {
     const metricIndex = root.querySelector('.trend-metric')?.selectedIndex || 0;
     const period = root.querySelector('.round-window')?.value || '0';
@@ -162,10 +182,12 @@ const GolfPerformance = (() => {
       }
       const average = values(selected, byRound)[metric.key];
       const best = metric.percent ? Math.max(...recorded) : Math.min(...recorded);
+      const fit = metric.key === 'score' ? scoreTrend(series) : null;
+      const extent = fit ? [...recorded, fit.start, fit.end] : recorded;
       const step = metric.percent ? 0.1 : metric.key === 'penalties' ? 0.5 : 1;
-      const low = Math.max(0, Math.floor(Math.min(...recorded) / step) * step - step);
+      const low = Math.max(0, Math.floor(Math.min(...extent) / step) * step - step);
       const high = Math.min(metric.percent ? Math.max(1, ...recorded) : Infinity,
-        Math.ceil(Math.max(...recorded) / step) * step + step);
+        Math.ceil(Math.max(...extent) / step) * step + step);
       const y = v => 100 * (high - v) / (high - low);
       const x = i => series.length === 1 ? 50 : i * 100 / (series.length - 1);
       let path = '';
@@ -175,13 +197,20 @@ const GolfPerformance = (() => {
         return `<span class="trend-dot" style="left:${x(i)}%;top:${y(v)}%"></span>`;
       }).join('');
       const fmt = v => format(metric, v);
+      const trendLine = fit ? `<line class="trend-regression" vector-effect="non-scaling-stroke"
+        x1="${x(fit.first)}" y1="${y(fit.start)}" x2="${x(fit.last)}" y2="${y(fit.end)}"/>` : '';
+      const legend = fit ? `<div class="trend-key"><span>Average</span>
+        <span>Trend ${Stats.fmtDiff(+fit.slope.toFixed(1))} per round</span></div>` : 'Dashed line shows the average. ';
       body.innerHTML = `<div class="trend-summary">
         <span>Average <b>${fmt(average)}</b></span><span>Best <b>${fmt(best)}</b></span>
         <span>${recorded.length} of ${selected.length} rounds tracked</span></div>
         <div class="trend-plot" aria-hidden="true">
           ${[high, (high + low) / 2, low].map(v => `<div class="trend-guide" style="top:${y(v)}%"><span>${fmt(v)}</span></div>`).join('')}
-          <div class="trend-average" style="top:${y(average)}%"></div>
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+          <div class="trend-average${fit ? ' dotted' : ''}" style="top:${y(average)}%"></div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+            ${trendLine}
+          </svg>
           ${points}<span class="trend-marker"></span>
         </div>
         <div class="trend-dates"><span>${date(selected[0])}</span><span>${selected.length > 1 ? date(selected.at(-1)) : ''}</span></div>
@@ -190,7 +219,7 @@ const GolfPerformance = (() => {
           <div aria-live="polite"><strong></strong><div class="muted"></div></div>
           <button type="button" class="secondary" aria-label="Next round">›</button>
         </div>
-        <div class="muted trend-note">Dashed line shows the average. ${metric.percent ? 'Higher' : 'Lower'} is better. ${metric.key === 'score' ? 'Tournament rounds count twice in the average.' : ''}${recorded.length < series.length ? ' Gaps mean no data.' : ''}</div>`;
+        <div class="muted trend-note">${legend}${metric.percent ? 'Higher' : 'Lower'} is better. ${metric.key === 'score' ? 'Tournament rounds count twice in the average.' : ''}${recorded.length < series.length ? ' Gaps mean no data.' : ''}</div>`;
       if (metric.good != null) {
         const target = document.createElement('p');
         target.className = 'trend-change';
@@ -372,5 +401,5 @@ const GolfPerformance = (() => {
     draw();
   }
 
-  return { trends, progress, heatmap, summarize, values, windowRounds, band, metrics, heatRows, sortOptions, ranges, practice, coachingAdvice };
+  return { trends, scoreTrend, progress, heatmap, summarize, values, windowRounds, band, metrics, heatRows, sortOptions, ranges, practice, coachingAdvice };
 })();

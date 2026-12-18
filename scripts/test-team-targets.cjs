@@ -49,9 +49,14 @@ async function open(page) {
 async function run() {
   const player = await open('player.html');
   assert.match(player.q('#playerTeamType').textContent, /Varsity/);
+  const flat = player.q('.trend-regression');
+  assert.equal(flat.getAttribute('y1'), flat.getAttribute('y2'));
+  assert(player.q('.trend-average.dotted'));
   assert.match(player.q('#practice').textContent, /Fairways 60%.*Varsity.*65%/);
   const totals = player.q('#statTiles').textContent;
   player.change('.trend-metric','Fairways');
+  assert.equal(player.q('.trend-regression'), null);
+  assert.equal(player.q('.trend-key'), null);
   assert.match(player.q('.trend-body').textContent, /Developing.*Varsity.*65%/);
   assert.match(player.q('.trend-body').textContent, /20 percentage points higher/);
   player.change('#seasonSelect','j');
@@ -72,6 +77,7 @@ async function run() {
   q('#rosterMore').click();
   assert.deepEqual(headings().slice(7,10), ['Avg Diff','SG: Putting /18','SG: Off the Tee /18']);
   q('.roster-actions button').click();
+  assert(q('.trend-regression'));
   assert.match(q('#coachingAdvice').textContent, /Varsity.*65%/);
   change('.trend-metric','Fairways');
   change('#detailTeam','JV');
@@ -125,6 +131,27 @@ async function run() {
   const profile = await open('player.html');
   assert.match(profile.q('#statTiles').textContent, /Fairways\s*67%/);
   profile.w.close();
-  console.log('Team ratings, coach reassignment and season management passed');
+
+  // A first outing well above the rest reverses the recent trend.
+  const sample = rounds[0];
+  rounds.splice(0, rounds.length, ...[105,80,81,82,83,84].map((SummaryScore,i) => ({
+    ...sample, RoundID:'score-' + i, Date:'2026-08-0' + (i + 1), SummaryScore
+  })), {...sample, Year:'j', RoundID:'only'});
+  const chart = await open('player.html');
+  const direction = () => {
+    const line = chart.q('.trend-regression');
+    return Math.sign(+line.getAttribute('y1') - +line.getAttribute('y2'));
+  };
+  assert.equal(direction(), -1);
+  chart.change('.round-window','5');
+  assert.equal(direction(), 1);
+  assert.match(chart.q('.trend-key').textContent, /\+1\.0 per round/);
+  chart.q('[aria-label="Previous round"]').click();
+  assert.match(chart.q('.trend-readout strong').textContent, /83\.0/);
+  chart.change('#seasonSelect','j');
+  assert.equal(chart.q('.trend-regression'), null);
+  assert(chart.q('.trend-average'));
+  chart.w.close();
+  console.log('Scoring trends, team ratings, coach reassignment and season management passed');
 }
 run().catch(error => {console.error(error); process.exitCode = 1;});
